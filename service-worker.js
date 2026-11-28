@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fisioplus-v4";
+const CACHE_VERSION = "fisioplus-v5";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -45,7 +45,8 @@ self.addEventListener("fetch", (event) => {
     url.includes("gstatic.com") ||
     url.includes("fonts.googleapis") ||
     url.includes("painel.html") ||
-    url.includes("/mq/")
+    url.includes("/mq/") ||
+    url.includes("/marchalab/")
   ) {
     return;
   }
