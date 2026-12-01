@@ -36,6 +36,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    /* Hub: contraste mais vivo (só nesta tela) */
+    #hub-screen {
+      --surface: #181f29; --border: #3a4350;
+      --text: #ffffff; --text-muted: #b1bbc7; --text-subtle: #7d8794;
+      --accent-soft: rgba(249,115,22,0.16);
+    }
+    #hub-screen .hub-card { box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 6px 18px rgba(0,0,0,0.35); }
+    #hub-screen .hub-card:hover { box-shadow: 0 0 0 1px rgba(249,115,22,0.5), 0 8px 24px rgba(249,115,22,0.18); }
     :root {
       --bg: #0d1117; --surface: #161b22; --surface2: #1e2530;
       --border: #30363d; --accent: #f97316; --accent-hover: #ea6c0a;
@@ -361,8 +369,8 @@
       <div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--text-subtle);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;">Ferramentas disponíveis</div>
 
       <!-- Exercícios Domiciliares -->
-      <div onclick="trackCardClick('ME');enterApp()" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
-        <div style="width:50px;height:50px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🏋️</div>
+      <div class="hub-card" onclick="trackCardClick('ME');enterApp()" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="width:50px;height:50px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.2"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg></div>
         <div style="flex:1;">
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Exercícios Domiciliares</div>
           <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Prescreva planos personalizados e envie por link para o paciente.</div>
@@ -371,7 +379,7 @@
       </div>
 
       <!-- Questionários Funcionais -->
-      <a href="/mq/app.html" onclick="trackCardClick('MQ')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">        <div style="width:50px;height:50px;border-radius:14px;background:rgba(88,166,255,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">📋</div>
+      <a class="hub-card" href="/mq/app.html" onclick="trackCardClick('MQ')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">        <div style="width:50px;height:50px;border-radius:14px;background:rgba(88,166,255,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
         <div style="flex:1;">
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Questionários Funcionais</div>
           <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">IKDC, Lysholm, WOMAC, FAAM, DASH, Oswestry e mais — com score automático.</div>
@@ -380,8 +388,8 @@
       </a>
 
       <!-- Marcha Lab -->
-      <a href="/marchalab/app.html" onclick="trackCardClick('MARCHALAB')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
-        <div style="width:50px;height:50px;border-radius:14px;background:rgba(249,115,22,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🦶</div>
+      <a class="hub-card" href="/marchalab/app.html" onclick="trackCardClick('MARCHALAB')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="width:50px;height:50px;border-radius:14px;background:rgba(249,115,22,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></div>
         <div style="flex:1;">
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Marcha Lab</div>
           <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Análise observacional da marcha, testes de caminhada, calculadoras e atlas das fases.</div>
@@ -389,8 +397,8 @@
       </a>
 
       <!-- CBDF -->
-      <a href="https://cbdf.coffito.gov.br" target="_blank" onclick="trackCardClick('CBDF')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
-        <div style="width:50px;height:50px;border-radius:14px;background:rgba(63,185,80,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🩺</div>
+      <a class="hub-card" href="https://cbdf.coffito.gov.br" target="_blank" onclick="trackCardClick('CBDF')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="width:50px;height:50px;border-radius:14px;background:rgba(63,185,80,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3fb950" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
         <div style="flex:1;">
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Classificação Brasileira de Diagnóstico Fisioterapêutico ↗</div>
           <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">CBDF — Sistema oficial de diagnóstico do COFFITO.</div>
@@ -398,9 +406,9 @@
       </a>
 
       <!-- Acessar OrtoFlix (Hotmart) -->
-      <a href="https://sso.hotmart.com/login" target="_blank" onclick="trackCardClick('ORTOFLIX')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid rgba(232,25,44,0.4);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='#E8192C'" onmouseout="this.style.borderColor='rgba(232,25,44,0.4)'">
+      <a class="hub-card" href="https://sso.hotmart.com/login" target="_blank" onclick="trackCardClick('ORTOFLIX')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid rgba(232,25,44,0.4);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='#E8192C'" onmouseout="this.style.borderColor='rgba(232,25,44,0.4)'">
         <div style="width:50px;height:50px;border-radius:14px;background:rgba(232,25,44,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#E8192C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E8192C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></svg>
         </div>
         <div style="flex:1;">
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Minha plataforma OrtoFlix ↗</div>
