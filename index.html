@@ -281,7 +281,7 @@
     </div>
     <div class="auth-tabs">
       <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
-      <button class="auth-tab" onclick="switchAuthTab('register')">Cadastrar</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Cadastrar Grátis</button>
     </div>
     <div id="login-form">
       <div id="login-error" class="alert alert-danger hidden"></div>
@@ -304,8 +304,12 @@
           <input type="text" id="reg-name" class="form-control" placeholder="Seu nome" />
         </div>
         <div class="form-group">
-          <label class="form-label">CREFITO</label>
-          <input type="text" id="reg-crefito" class="form-control" placeholder="CREFITO-X/000000-F" />
+          <label class="form-label">Eu sou</label>
+          <select id="reg-tipo" class="form-control">
+            <option value="">Selecione…</option>
+            <option value="profissional">Profissional</option>
+            <option value="estudante">Estudante</option>
+          </select>
         </div>
       </div>
       <div class="form-group">
@@ -637,7 +641,7 @@
       <div class="card">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Nome</th><th>E-mail</th><th>CREFITO</th><th>Status</th><th>Ações</th></tr></thead>
+            <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Ações</th></tr></thead>
             <tbody id="users-tbody"><tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Carregando...</td></tr></tbody>
           </table>
         </div>

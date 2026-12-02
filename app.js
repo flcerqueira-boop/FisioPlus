@@ -309,24 +309,25 @@ window.doRegister = async () => {
   hideError("register-error");
   hide("register-success");
   const name = el("reg-name").value.trim();
-  const crefito = el("reg-crefito").value.trim();
+  const tipo = el("reg-tipo").value;
   const email = el("reg-email").value.trim();
   const password = el("reg-password").value;
-  if (!name || !email || !password) { showError("register-error", "Preencha todos os campos obrigatórios."); return; }
+  if (!name || !email || !password || !tipo) { showError("register-error", "Preencha todos os campos, incluindo se você é profissional ou estudante."); return; }
   if (password.length < 6) { showError("register-error", "Senha mínima de 6 caracteres."); return; }
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await setDoc(doc(db, "users", cred.user.uid), {
-      name, crefito, email, role: "professional",
-      status: "pending", createdAt: serverTimestamp()
+      name, tipo, email, role: "professional",
+      status: "approved", createdAt: serverTimestamp()
     });
-    show("register-success");
-    el("register-success").textContent = "Cadastro enviado! Aguarde aprovação do administrador.";
-    // Notificar admin via Ntfy
-    await sendPushNotification(
+    // Cadastro aprovado automaticamente: entra direto no hub
+    currentUser = cred.user;
+    await loadUserData(cred.user);
+    // Avisa o admin via Ntfy (informativo, não precisa aprovar)
+    sendPushNotification(
       "🏥 Novo cadastro no Fisio+",
-      `${name} (${crefito || "sem CREFITO"}) solicitou acesso ao Fisio+. Acesse o app para aprovar.`
-    );
+      `${name} (${tipo}) acabou de se cadastrar no Fisio+.`
+    ).catch(() => {});
   } catch (e) {
     const msgs = {
       "auth/email-already-in-use": "Este e-mail já está cadastrado.",
@@ -953,7 +954,7 @@ async function loadUsers() {
       return `<tr>
         <td><strong>${u.name || "—"}</strong></td>
         <td>${u.email}</td>
-        <td>${u.crefito || "—"}</td>
+        <td>${u.tipo === "estudante" ? "Estudante" : u.tipo === "profissional" ? "Profissional" : (u.crefito || "—")}</td>
         <td>${statusBadge}</td>
         <td>${actions}</td>
       </tr>`;
