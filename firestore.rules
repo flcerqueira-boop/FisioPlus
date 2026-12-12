@@ -1,0 +1,178 @@
+rules_version = '2';
+
+// ════════════════════════════════════════════════════════════════════════
+//  Regras de segurança do Firestore — Fisio+ by OrtoFlix
+//
+//  Como publicar (grátis, plano Spark):
+//    Console do Firebase → Firestore Database → Regras → cole este arquivo
+//    inteiro → "Publicar".
+//  Antes de publicar, copie as regras atuais para um bloco de notas: se
+//  algo parar de funcionar, basta colar as antigas de volta.
+//
+//  Princípios:
+//    • Quem decide papel (admin) e status (aprovado) é o servidor, não o app:
+//      ninguém consegue se promover a admin nem se aprovar sozinho.
+//    • Cada profissional só vê os próprios planos, pacientes e avaliações.
+//    • O link do paciente abre UM plano (ou responde UM questionário) pelo
+//      ID do link, mas ninguém consegue LISTAR planos ou pacientes.
+// ════════════════════════════════════════════════════════════════════════
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Funções auxiliares ──────────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function hasUserDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isMainAdminEmail() {
+      return signedIn() && request.auth.token.email == 'suporte@ortoflix.com';
+    }
+    function isAdmin() {
+      return isMainAdminEmail() || (hasUserDoc() && userDoc().data.role == 'admin');
+    }
+    function isApproved() {
+      return isAdmin() || (hasUserDoc() && userDoc().data.status == 'approved');
+    }
+    function changes(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function shortString(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    // ─── Usuários ────────────────────────────────────────────────────────
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Cadastro: a pessoa só cria o PRÓPRIO documento, sempre como
+      // "professional". O status pode ser "approved" (cadastro automático,
+      // como o app faz hoje) ou "pending" (cadastro pelo MQ).
+      // Para voltar a exigir aprovação manual, troque a linha do status por:
+      //   && request.resource.data.status == 'pending'
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'tipo', 'email', 'role', 'status', 'createdAt', 'crefito'])
+        && shortString(request.resource.data.name, 120)
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && (
+             (request.resource.data.role == 'professional'
+               && request.resource.data.status in ['approved', 'pending'])
+          || (request.resource.data.role == 'admin' && isMainAdminEmail())
+        );
+
+      // A pessoa pode corrigir os próprios dados, mas nunca papel/status/e-mail.
+      allow update: if isAdmin()
+        || (isOwner(uid) && changes(['name', 'tipo', 'crefito']));
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Biblioteca de exercícios ────────────────────────────────────────
+    match /exercises/{id} {
+      // O paciente (sem login) abre cada exercício do seu plano pelo ID.
+      allow get: if true;
+      allow list: if isApproved();
+      allow write: if isAdmin();
+    }
+
+    // ─── Planos de exercício (link para o paciente) ──────────────────────
+    match /plans/{planId} {
+      // Abrir um plano pelo link: liberado. Listar planos: só os seus.
+      allow get: if true;
+      allow list: if signedIn() && (resource.data.createdBy == request.auth.uid || isAdmin());
+
+      allow create: if isApproved()
+        && request.resource.data.createdBy == request.auth.uid
+        && shortString(request.resource.data.patientName, 200);
+
+      allow update: if signedIn()
+        && (resource.data.createdBy == request.auth.uid || isAdmin())
+        && request.resource.data.createdBy == resource.data.createdBy;
+
+      allow delete: if signedIn() && (resource.data.createdBy == request.auth.uid || isAdmin());
+    }
+
+    // ─── Favoritos (um documento por usuário) ────────────────────────────
+    match /favorites/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // ─── Sugestões de exercícios ─────────────────────────────────────────
+    match /suggestions/{id} {
+      allow create: if isApproved()
+        && request.resource.data.submittedByEmail.lower() == request.auth.token.email.lower()
+        && request.resource.data.status == 'pending'
+        && shortString(request.resource.data.exerciseName, 200)
+        && shortString(request.resource.data.details, 3000);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ─── Cliques nos cards do hub (analytics do painel) ──────────────────
+    match /card_clicks/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['card', 'uid', 'createdAt'])
+        && shortString(request.resource.data.card, 40)
+        && (request.resource.data.uid == null || (signedIn() && request.resource.data.uid == request.auth.uid));
+      allow read, delete: if isAdmin();
+    }
+
+    // ─── Configurações (campanha promocional etc.) ───────────────────────
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ─── MQ: pacientes ───────────────────────────────────────────────────
+    match /patients/{patientId} {
+      // O paciente que recebe o link do questionário (sem login) abre o
+      // próprio registro pelo ID que vem no link — não consegue listar.
+      allow get: if true;
+      allow list: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+
+      allow create: if isApproved() && request.resource.data.profId == request.auth.uid;
+
+      allow update: if
+        // o profissional dono (ou admin) edita livremente, sem trocar o dono
+        (signedIn()
+          && (resource.data.profId == request.auth.uid || isAdmin())
+          && request.resource.data.profId == resource.data.profId)
+        // o paciente, pelo link, só pode ACRESCENTAR um resultado ao histórico
+        || (changes(['evals'])
+          && request.resource.data.evals is list
+          && request.resource.data.evals.size() == resource.data.get('evals', []).size() + 1);
+
+      allow delete: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
+    // ─── MQ: avaliações (respostas dos questionários) ────────────────────
+    match /evaluations/{id} {
+      allow read: if signedIn() && (resource.data.get('profId', '') == request.auth.uid || isAdmin());
+
+      // Feita pelo profissional dentro do MQ…
+      allow create: if (isApproved() && request.resource.data.profId == request.auth.uid)
+        // …ou pelo paciente via link (ligada a um paciente que existe, ou
+        // sem paciente quando o link foi gerado sem cadastro).
+        || (request.resource.data.via == 'link'
+          && !('profId' in request.resource.data)
+          && request.resource.data.patientId is string
+          && (request.resource.data.patientId == ''
+              || exists(/databases/$(database)/documents/patients/$(request.resource.data.patientId))));
+
+      allow update: if isAdmin();
+      allow delete: if signedIn() && (resource.data.get('profId', '') == request.auth.uid || isAdmin());
+    }
+
+    // Qualquer coleção não listada acima fica fechada.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

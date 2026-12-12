@@ -4,7 +4,8 @@ import {
   signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc,
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, getDoc, getDocs, setDoc, addDoc, getCountFromServer,
   updateDoc, deleteDoc, query, where, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -36,7 +37,17 @@ async function sendApprovalEmail(userName, userEmail) {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+// Cache local do Firestore (IndexedDB): o que já foi aberto continua
+// disponível sem internet e as leituras repetidas saem do aparelho.
+let db;
+try {
+  db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
+} catch (e) {
+  console.warn("Cache offline indisponível, seguindo sem ele:", e);
+  db = getFirestore(app);
+}
 
 window.trackCardClick = (card) => {
   try {
@@ -56,11 +67,28 @@ let selectedForPlan = []; // cada item: { ...exercise, customSets, customFrequen
 let currentPage = "dashboard";
 let editingExerciseId = null;
 let currentDetailExercise = null;
+let editingPlanId = null; // plano em edição (null = criando um novo)
+let usersById = {};       // cache da lista de usuários (admin)
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────
 function show(id) { document.getElementById(id)?.classList.remove("hidden"); }
 function hide(id) { document.getElementById(id)?.classList.add("hidden"); }
 function el(id) { return document.getElementById(id); }
+
+// Escapa texto antes de inserir via innerHTML (evita XSS com nomes,
+// sugestões etc. digitados por usuários).
+function esc(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+// Só aceita imagens embutidas (data:image/...) ou https como src.
+function safeImg(src) {
+  const s = String(src || "");
+  return /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/i.test(s) || /^https:\/\//i.test(s) ? esc(s) : "";
+}
+// IDs do Firestore usados em onclick="...('id')": só caracteres seguros.
+function sid(v) { return String(v ?? "").replace(/[^A-Za-z0-9_-]/g, ""); }
 function showError(id, msg) { const e = el(id); e.textContent = msg; e.classList.remove("hidden"); }
 function hideError(id) { el(id)?.classList.add("hidden"); }
 
@@ -166,10 +194,12 @@ function updateHubGreeting() {
   const displayName = nameParts.length >= 2
     ? `${nameParts[0]} ${nameParts[nameParts.length - 1]}`
     : nameParts[0] || name;
-  const fullDisplay = `Dr. ${displayName}`;
+  // Mantém o título que a própria pessoa digitou (Dr., Dra., Prof.);
+  // não impõe "Dr." a estudantes nem a quem não usou título.
+  const fullDisplay = hasTitle ? `${parts[0]} ${displayName}` : displayName;
   const hour = new Date().getHours();
   const period = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  greeting.innerHTML = `👋 ${period}, <strong style="color:var(--text);">${fullDisplay}</strong>! Bem-vindo ao seu portal clínico.`;
+  greeting.innerHTML = `👋 ${period}, <strong style="color:var(--text);">${esc(fullDisplay)}</strong>! Boas-vindas ao seu portal clínico.`;
 }
 
 // ─── CAMPANHA PROMOCIONAL ────────────────────────────────────────────────
@@ -324,9 +354,10 @@ window.doRegister = async () => {
     currentUser = cred.user;
     await loadUserData(cred.user);
     // Avisa o admin via Ntfy (informativo, não precisa aprovar)
+    // O tópico do ntfy é público: não enviar nome nem e-mail.
     sendPushNotification(
       "🏥 Novo cadastro no Fisio+",
-      `${name} (${tipo}) acabou de se cadastrar no Fisio+.`
+      `Novo ${tipo === "estudante" ? "estudante" : "profissional"} cadastrado. Veja no painel.`
     ).catch(() => {});
   } catch (e) {
     const msgs = {
@@ -378,18 +409,15 @@ window.navigateTo = (page) => {
 // ─── DASHBOARD ───────────────────────────────────────────────────────────
 async function loadDashboard() {
   try {
-    const exSnap = await getDocs(collection(db, "exercises"));
-    el("stat-exercises").textContent = exSnap.size;
+    const count = async (q) => (await getCountFromServer(q)).data().count;
+    el("stat-exercises").textContent = allExercises.length || await count(collection(db, "exercises"));
     if (currentUserData.role === "admin") {
-      const usersSnap = await getDocs(query(collection(db, "users"), where("status", "==", "approved")));
-      el("stat-users").textContent = usersSnap.size;
-      const sugSnap = await getDocs(query(collection(db, "suggestions"), where("status", "==", "pending")));
-      el("stat-suggestions").textContent = sugSnap.size;
+      el("stat-users").textContent = await count(query(collection(db, "users"), where("status", "==", "approved")));
+      el("stat-suggestions").textContent = await count(query(collection(db, "suggestions"), where("status", "==", "pending")));
       el("stat-suggestions-card").style.display = "flex";
     }
     // Planos e favoritos — visíveis tanto pra admin quanto profissional
-    const planSnap = await getDocs(query(collection(db, "plans"), where("createdBy", "==", currentUser.uid)));
-    el("stat-plans").textContent = planSnap.size;
+    el("stat-plans").textContent = await count(query(collection(db, "plans"), where("createdBy", "==", currentUser.uid)));
     el("stat-favorites").textContent = favorites.size;
   } catch (e) { console.error(e); }
 }
@@ -398,7 +426,6 @@ async function loadDashboard() {
 async function sendPushNotification(title, message) {
   try {
     const fullMessage = `${title}: ${message}`;
-    const encoded = encodeURIComponent(fullMessage);
     // Usar beacon API — não tem bloqueio de CORS
     const blob = new Blob([fullMessage], { type: "text/plain" });
     navigator.sendBeacon(`https://ntfy.sh/fisioplus-ortoflix`, blob);
@@ -409,8 +436,7 @@ async function sendPushNotification(title, message) {
 async function checkPendingBadge() {
   if (currentUserData.role !== "admin") return;
   try {
-    const snap = await getDocs(query(collection(db, "users"), where("status", "==", "pending")));
-    const count = snap.size;
+    const count = (await getCountFromServer(query(collection(db, "users"), where("status", "==", "pending")))).data().count;
     // Badge no ícone do PWA
     if ("setAppBadge" in navigator) {
       if (count > 0) navigator.setAppBadge(count);
@@ -452,8 +478,7 @@ async function checkPendingBadge() {
     }
 
     // Badge sugestões pendentes
-    const sugSnap = await getDocs(query(collection(db, "suggestions"), where("status", "==", "pending")));
-    const sugCount = sugSnap.size;
+    const sugCount = (await getCountFromServer(query(collection(db, "suggestions"), where("status", "==", "pending")))).data().count;
     el("stat-suggestions").textContent = sugCount;
     const badgeSug = el("badge-suggestions-icon");
     if (badgeSug) {
@@ -469,9 +494,16 @@ async function checkPendingBadge() {
 }
 
 // ─── LOAD EXERCISES ───────────────────────────────────────────────────────
-async function loadExercisesFromDB() {
+// Carrega a biblioteca uma vez por sessão; force=true após o admin editar.
+let exercisesLoadedAt = 0;
+const EXERCISES_TTL = 10 * 60 * 1000; // 10 min
+async function loadExercisesFromDB(force = false) {
+  if (!force && allExercises.length && Date.now() - exercisesLoadedAt < EXERCISES_TTL) {
+    return allExercises;
+  }
   const snap = await getDocs(query(collection(db, "exercises"), orderBy("name")));
   allExercises = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  exercisesLoadedAt = Date.now();
   return allExercises;
 }
 
@@ -544,23 +576,25 @@ function renderExercisesGrid(exercises) {
 function renderExerciseCard(ex) {
   const isFav = favorites.has(ex.id);
   const isSelected = selectedForPlan.find(s => s.id === ex.id);
-  const imgContent = ex.imageData
-    ? `<img src="${ex.imageData}" alt="${ex.name}" />`
+  const id = sid(ex.id);
+  const img = safeImg(ex.imageData);
+  const imgContent = img
+    ? `<img src="${img}" alt="${esc(ex.name)}" loading="lazy" decoding="async" />`
     : `<span>🏋️</span>`;
   return `
-    <div class="exercise-card ${isSelected ? 'selected' : ''}" id="excard-${ex.id}">
-      <div class="exercise-img" onclick="openDetailModal('${ex.id}')">${imgContent}</div>
-      <button class="fav-btn" onclick="toggleFavorite(event,'${ex.id}')" title="${isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">
+    <div class="exercise-card ${isSelected ? 'selected' : ''}" id="excard-${id}">
+      <div class="exercise-img" onclick="openDetailModal('${id}')">${imgContent}</div>
+      <button class="fav-btn" onclick="toggleFavorite(event,'${id}')" title="${isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">
         ${isFav ? "⭐" : "☆"}
       </button>
       ${isSelected ? `<div class="select-check">✅</div>` : ""}
-      <div class="exercise-body" onclick="openDetailModal('${ex.id}')">
-        <div class="exercise-name">${ex.name}</div>
-        <div class="exercise-desc">${ex.description || ""}</div>
-        <div class="tags-wrap">${(ex.tags || []).map(t => `<span class="tag">${t}</span>`).join("")}</div>
+      <div class="exercise-body" onclick="openDetailModal('${id}')">
+        <div class="exercise-name">${esc(ex.name)}</div>
+        <div class="exercise-desc">${esc(ex.description)}</div>
+        <div class="tags-wrap">${(ex.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
       </div>
       <div class="exercise-actions">
-        <button class="btn btn-secondary btn-sm w-full" onclick="togglePlanSelect(event,'${ex.id}')">
+        <button class="btn btn-secondary btn-sm w-full" onclick="togglePlanSelect(event,'${id}')">
           ${isSelected ? "✅ Selecionado" : "➕ Adicionar ao Plano"}
         </button>
       </div>
@@ -613,7 +647,23 @@ window.openPlanPanel = () => {
 window.closePlanPanel = () => {
   el("plan-panel").classList.remove("open");
   el("main").classList.remove("plan-open");
+  // Se estava editando e fechou sem salvar, descarta a edição. Assim o
+  // próximo plano montado gera um link NOVO e não sobrescreve o antigo.
+  if (editingPlanId) exitPlanEditMode();
 };
+
+function planActionButton() {
+  return el("plan-panel").querySelector("button.btn-primary");
+}
+
+function exitPlanEditMode() {
+  editingPlanId = null;
+  selectedForPlan = [];
+  el("plan-patient-name").value = "";
+  el("plan-count").textContent = 0;
+  planActionButton().textContent = "🔗 Gerar Link para Paciente";
+  if (currentPage === "exercises" && allExercises.length) filterExercises();
+}
 
 function renderPlanPanel() {
   const list = el("plan-exercises-list");
@@ -625,28 +675,28 @@ function renderPlanPanel() {
     <div style="background:var(--surface2);border-radius:8px;margin-bottom:10px;overflow:hidden;">
       <div style="display:flex;align-items:center;gap:10px;padding:10px;">
         <div style="width:28px;height:28px;background:var(--accent-soft);color:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;flex-shrink:0;">${i + 1}</div>
-        <div style="flex:1;font-size:13px;font-weight:500;line-height:1.3;">${ex.name}</div>
-        <button onclick="removePlanItem('${ex.id}')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:14px;flex-shrink:0;">✕</button>
+        <div style="flex:1;font-size:13px;font-weight:500;line-height:1.3;">${esc(ex.name)}</div>
+        <button onclick="removePlanItem('${sid(ex.id)}')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:14px;flex-shrink:0;">✕</button>
       </div>
       <div style="padding:0 10px 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div>
           <div style="font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Séries/Rep</div>
           <input
             type="text"
-            value="${ex.customSets}"
-            oninput="updatePlanExField('${ex.id}','customSets',this.value)"
+            value="${esc(ex.customSets)}"
+            oninput="updatePlanExField('${sid(ex.id)}','customSets',this.value)"
             style="width:100%;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:11px;outline:none;"
-            placeholder="${ex.sets || 'Ex: 3x15'}"
+            placeholder="${esc(ex.sets || 'Ex: 3x15')}"
           />
         </div>
         <div>
           <div style="font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Frequência</div>
           <input
             type="text"
-            value="${ex.customFrequency}"
-            oninput="updatePlanExField('${ex.id}','customFrequency',this.value)"
+            value="${esc(ex.customFrequency)}"
+            oninput="updatePlanExField('${sid(ex.id)}','customFrequency',this.value)"
             style="width:100%;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:11px;outline:none;"
-            placeholder="${ex.frequency || 'Ex: 2x ao dia'}"
+            placeholder="${esc(ex.frequency || 'Ex: 2x ao dia')}"
           />
         </div>
       </div>
@@ -671,6 +721,7 @@ window.generatePlanLink = async () => {
   const patientName = el("plan-patient-name").value.trim();
   if (!selectedForPlan.length) { alert("Selecione ao menos um exercício."); return; }
   if (!patientName) { alert("Informe o nome do paciente."); return; }
+  if (editingPlanId) return savePlanEdits(patientName);
   try {
     const planRef = await addDoc(collection(db, "plans"), {
       patientName,
@@ -690,6 +741,24 @@ window.generatePlanLink = async () => {
     show("plan-link-result");
   } catch (e) { alert("Erro ao gerar link: " + e.message); }
 };
+
+async function savePlanEdits(patientName) {
+  const planId = editingPlanId;
+  try {
+    await updateDoc(doc(db, "plans", planId), {
+      patientName,
+      exercises: selectedForPlan.map(ex => ({
+        id: ex.id,
+        customSets: ex.customSets || ex.sets || "",
+        customFrequency: ex.customFrequency || ex.frequency || ""
+      })),
+      exerciseIds: selectedForPlan.map(ex => ex.id)
+    });
+    closePlanPanel(); // sai do modo edição e limpa a seleção
+    alert("Plano atualizado com sucesso! O link enviado ao paciente continua o mesmo.");
+    navigateTo("plans");
+  } catch (e) { alert("Erro ao salvar: " + e.message); }
+}
 
 window.copyPlanLink = () => {
   el("plan-link-input").select();
@@ -715,17 +784,17 @@ async function loadPlansPage() {
     tbody.innerHTML = snap.docs.map(d => {
       const p = d.data();
       const count = (p.exercises || p.exerciseIds || []).length;
-      const link = `${window.location.origin}${window.location.pathname}?plan=${d.id}`;
+      const id = sid(d.id);
       return `
         <tr>
-          <td><strong>${p.patientName}</strong></td>
+          <td><strong>${esc(p.patientName)}</strong></td>
           <td>${count} exercício(s)</td>
           <td>${formatDate(p.createdAt)}</td>
-          <td><button class="btn btn-secondary btn-sm" onclick="copyLink('${link}')">📋 Copiar</button></td>
+          <td><button class="btn btn-secondary btn-sm" onclick="copyLink('${id}')">📋 Copiar</button></td>
           <td>
             <div style="display:flex;gap:8px;">
-              <button class="btn btn-secondary btn-sm" onclick="editPlan('${d.id}')">✏️</button>
-              <button class="btn btn-danger btn-sm" onclick="deletePlan('${d.id}')">🗑</button>
+              <button class="btn btn-secondary btn-sm" onclick="editPlan('${id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="deletePlan('${id}')">🗑</button>
             </div>
           </td>
         </tr>`;
@@ -755,39 +824,21 @@ window.editPlan = async (planId) => {
     }).filter(Boolean);
   }
 
+  editingPlanId = planId;
   el("plan-count").textContent = selectedForPlan.length;
   el("plan-panel").classList.add("open");
   el("main").classList.add("plan-open");
   hide("plan-link-result");
   renderPlanPanel();
-
-  const btn = el("plan-panel").querySelector("button.btn-primary");
-  btn.textContent = "💾 Salvar Alterações";
-  btn.onclick = async () => {
-    const patientName = el("plan-patient-name").value.trim();
-    if (!selectedForPlan.length) { alert("Selecione ao menos um exercício."); return; }
-    if (!patientName) { alert("Informe o nome do paciente."); return; }
-    await updateDoc(doc(db, "plans", planId), {
-      patientName,
-      exercises: selectedForPlan.map(ex => ({
-        id: ex.id,
-        customSets: ex.customSets || ex.sets || "",
-        customFrequency: ex.customFrequency || ex.frequency || ""
-      })),
-      exerciseIds: selectedForPlan.map(ex => ex.id)
-    });
-    closePlanPanel();
-    btn.textContent = "🔗 Gerar Link para Paciente";
-    btn.onclick = () => generatePlanLink();
-    selectedForPlan = [];
-    el("plan-count").textContent = 0;
-    loadPlansPage();
-    alert("Plano atualizado com sucesso!");
-  };
+  planActionButton().textContent = "💾 Salvar Alterações";
   navigateTo("exercises");
 };
 
-window.copyLink = (link) => { navigator.clipboard.writeText(link); alert("Link copiado!"); };
+window.copyLink = (planId) => {
+  const link = `${window.location.origin}${window.location.pathname}?plan=${sid(planId)}`;
+  navigator.clipboard.writeText(link);
+  alert("Link copiado!");
+};
 window.deletePlan = async (id) => {
   if (!confirm("Excluir este plano?")) return;
   await deleteDoc(doc(db, "plans", id));
@@ -805,10 +856,11 @@ window.openDetailModal = (exId) => {
   el("detail-sets").textContent = ex.sets || "—";
   el("detail-frequency").textContent = ex.frequency || "—";
   const imgWrap = el("detail-img-wrap");
-  imgWrap.innerHTML = ex.imageData
-    ? `<img src="${ex.imageData}" style="width:100%;max-height:300px;object-fit:cover;border-radius:var(--radius);" />`
+  const img = safeImg(ex.imageData);
+  imgWrap.innerHTML = img
+    ? `<img src="${img}" style="width:100%;max-height:300px;object-fit:cover;border-radius:var(--radius);" />`
     : "";
-  el("detail-tags-wrap").innerHTML = (ex.tags || []).map(t => `<span class="tag">${t}</span>`).join(" ");
+  el("detail-tags-wrap").innerHTML = (ex.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join(" ");
   const isSelected = selectedForPlan.find(s => s.id === exId);
   const addBtn = el("detail-add-plan-btn");
   addBtn.textContent = isSelected ? "✅ Já no Plano" : "➕ Adicionar ao Plano";
@@ -821,23 +873,23 @@ window.closeDetailModal = () => hide("detail-modal");
 async function loadManageExercises() {
   const tbody = el("manage-exercises-tbody");
   tbody.innerHTML = `<tr><td colspan="4" class="text-center"><div class="spinner" style="margin:20px auto;"></div></td></tr>`;
-  await loadExercisesFromDB();
+  await loadExercisesFromDB(true);
   if (!allExercises.length) {
     tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="padding:32px;">Nenhum exercício cadastrado.</td></tr>`;
     return;
   }
   tbody.innerHTML = allExercises.map(ex => `
     <tr>
-      <td>${ex.imageData
-        ? `<img src="${ex.imageData}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;" />`
+      <td>${safeImg(ex.imageData)
+        ? `<img src="${safeImg(ex.imageData)}" loading="lazy" style="width:52px;height:52px;object-fit:cover;border-radius:8px;" />`
         : `<div style="width:52px;height:52px;background:var(--surface2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🏋️</div>`}
       </td>
-      <td><strong>${ex.name}</strong></td>
-      <td><div class="tags-wrap">${(ex.tags || []).map(t => `<span class="tag">${t}</span>`).join("")}</div></td>
+      <td><strong>${esc(ex.name)}</strong></td>
+      <td><div class="tags-wrap">${(ex.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></td>
       <td>
         <div style="display:flex;gap:8px;">
-          <button class="btn btn-secondary btn-sm" onclick="openExerciseModal('${ex.id}')">✏️ Editar</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteExercise('${ex.id}')">🗑</button>
+          <button class="btn btn-secondary btn-sm" onclick="openExerciseModal('${sid(ex.id)}')">✏️ Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteExercise('${sid(ex.id)}')">🗑</button>
         </div>
       </td>
     </tr>`).join("");
@@ -872,19 +924,63 @@ window.openExerciseModal = (exId = null) => {
 };
 window.closeExerciseModal = () => hide("exercise-modal");
 
-window.previewImage = (event) => {
+// Reduz e comprime a imagem no próprio aparelho antes de salvar.
+// O Firestore aceita no máximo ~1 MB por documento; mirando ~300 KB a
+// imagem salva sempre, a biblioteca carrega mais rápido e gasta menos
+// cota gratuita. Funciona com fotos grandes de celular.
+const IMG_MAX_SIDE = 1200;
+const IMG_MAX_CHARS = 400 * 1024; // tamanho do texto base64
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não foi possível ler a imagem.")); };
+    img.src = url;
+  });
+}
+
+async function compressImage(file) {
+  const img = await loadImageFromFile(file);
+  let side = IMG_MAX_SIDE;
+  let out = "";
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; // PNG transparente vira fundo branco no JPEG
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    for (const q of [0.82, 0.7, 0.6]) {
+      out = canvas.toDataURL("image/jpeg", q);
+      if (out.length <= IMG_MAX_CHARS) return out;
+    }
+    side = Math.round(side * 0.75);
+  }
+  return out;
+}
+
+window.previewImage = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  if (file.size > 2 * 1024 * 1024) { alert("Imagem muito grande. Use imagens menores que 2MB."); return; }
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const data = e.target.result;
+  if (!file.type.startsWith("image/")) { alert("Escolha um arquivo de imagem."); return; }
+  try {
+    const data = file.type === "image/gif" && file.size <= IMG_MAX_CHARS * 0.7
+      ? await new Promise((res) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.readAsDataURL(file); })
+      : await compressImage(file);
     el("ex-img-data").value = data;
     el("ex-img-preview").src = data;
     el("ex-img-preview").classList.remove("hidden");
     el("upload-placeholder").classList.add("hidden");
-  };
-  reader.readAsDataURL(file);
+  } catch (e) {
+    alert(e.message || "Erro ao processar a imagem.");
+  } finally {
+    event.target.value = ""; // permite escolher o mesmo arquivo de novo
+  }
 };
 
 window.saveExercise = async () => {
@@ -908,7 +1004,7 @@ window.saveExercise = async () => {
       await addDoc(collection(db, "exercises"), data);
     }
     closeExerciseModal();
-    loadManageExercises();
+    loadManageExercises(); // recarrega do servidor e atualiza o cache
   } catch (e) { alert("Erro ao salvar: " + e.message); }
 };
 
@@ -928,8 +1024,11 @@ async function loadUsers() {
       tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Nenhum usuário.</td></tr>`;
       return;
     }
+    usersById = {};
+    snap.docs.forEach(d => { usersById[d.id] = d.data(); });
     tbody.innerHTML = snap.docs.map(d => {
       const u = d.data();
+      const uid = sid(d.id);
       const isAdmin = u.role === "admin";
       const statusBadge = isAdmin
         ? `<span class="badge badge-admin">Admin</span>`
@@ -939,22 +1038,22 @@ async function loadUsers() {
             ? `<span class="badge" style="background:rgba(248,81,73,0.15);color:#f85149;">❌ Rejeitado</span>`
             : `<span class="badge badge-pending">⏳ Pendente</span>`;
       const actions = isAdmin
-        ? `<button class="btn btn-secondary btn-sm" onclick="demoteAdmin('${d.id}', '${u.email}')">Remover admin</button>`
+        ? `<button class="btn btn-secondary btn-sm" onclick="demoteAdmin('${uid}')">Remover admin</button>`
         : u.status === "pending"
         ? `<div style="display:flex;gap:6px;">
-            <button class="btn btn-primary btn-sm" onclick="approveUser('${d.id}')">✅ Aprovar</button>
-            <button class="btn btn-danger btn-sm" onclick="rejectUser('${d.id}', '${u.email}')">❌ Rejeitar</button>
+            <button class="btn btn-primary btn-sm" onclick="approveUser('${uid}')">✅ Aprovar</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectUser('${uid}')">❌ Rejeitar</button>
            </div>`
         : u.status === "rejected"
-          ? `<button class="btn btn-secondary btn-sm" onclick="approveUser('${d.id}')">✅ Aprovar assim mesmo</button>`
+          ? `<button class="btn btn-secondary btn-sm" onclick="approveUser('${uid}')">✅ Aprovar assim mesmo</button>`
           : `<div style="display:flex;gap:6px;">
-              <button class="btn btn-danger btn-sm" onclick="revokeUser('${d.id}')">🚫 Revogar</button>
-              <button class="btn btn-secondary btn-sm" onclick="promoteAdmin('${d.id}', '${u.email}')">⭐ Tornar admin</button>
+              <button class="btn btn-danger btn-sm" onclick="revokeUser('${uid}')">🚫 Revogar</button>
+              <button class="btn btn-secondary btn-sm" onclick="promoteAdmin('${uid}')">⭐ Tornar admin</button>
              </div>`;
       return `<tr>
-        <td><strong>${u.name || "—"}</strong></td>
-        <td>${u.email}</td>
-        <td>${u.tipo === "estudante" ? "Estudante" : u.tipo === "profissional" ? "Profissional" : (u.crefito || "—")}</td>
+        <td><strong>${esc(u.name || "—")}</strong></td>
+        <td>${esc(u.email)}</td>
+        <td>${u.tipo === "estudante" ? "Estudante" : u.tipo === "profissional" ? "Profissional" : esc(u.crefito || "—")}</td>
         <td>${statusBadge}</td>
         <td>${actions}</td>
       </tr>`;
@@ -972,8 +1071,10 @@ window.approveUser = async (uid) => {
   checkPendingBadge();
   loadUsers();
 };
-window.rejectUser = async (uid, email) => {
-  if (!confirm(`Rejeitar o cadastro de ${email}?`)) return;
+const userEmail = (uid) => usersById[uid]?.email || "este usuário";
+
+window.rejectUser = async (uid) => {
+  if (!confirm(`Rejeitar o cadastro de ${userEmail(uid)}?`)) return;
   await updateDoc(doc(db, "users", uid), { status: "rejected" });
   checkPendingBadge();
   loadUsers();
@@ -985,14 +1086,14 @@ window.revokeUser = async (uid) => {
   loadUsers();
 };
 
-window.promoteAdmin = async (uid, email) => {
-  if (!confirm(`Tornar ${email} administrador? Isso dá acesso total ao painel e à gestão de usuários.`)) return;
+window.promoteAdmin = async (uid) => {
+  if (!confirm(`Tornar ${userEmail(uid)} administrador? Isso dá acesso total ao painel e à gestão de usuários.`)) return;
   await updateDoc(doc(db, "users", uid), { role: "admin" });
   loadUsers();
 };
 
-window.demoteAdmin = async (uid, email) => {
-  if (!confirm(`Remover privilégio de admin de ${email}?`)) return;
+window.demoteAdmin = async (uid) => {
+  if (!confirm(`Remover privilégio de admin de ${userEmail(uid)}?`)) return;
   await updateDoc(doc(db, "users", uid), { role: "professional" });
   loadUsers();
 };
@@ -1082,14 +1183,14 @@ async function loadSuggestions() {
         ? `<span class="badge badge-approved">✅ Adicionado</span>`
         : `<span class="badge badge-pending">⏳ Pendente</span>`;
       return `<tr>
-        <td><strong>${s.submittedBy || "—"}</strong><br><span style="font-size:12px;color:var(--text-muted);">${s.submittedByEmail || ""}</span></td>
-        <td><strong>${s.exerciseName}</strong>${s.region ? `<br><span style="font-size:12px;color:var(--text-muted);">${s.region}</span>` : ""}</td>
-        <td style="font-size:13px;color:var(--text-muted);max-width:200px;">${s.details || "—"}</td>
+        <td><strong>${esc(s.submittedBy || "—")}</strong><br><span style="font-size:12px;color:var(--text-muted);">${esc(s.submittedByEmail)}</span></td>
+        <td><strong>${esc(s.exerciseName)}</strong>${s.region ? `<br><span style="font-size:12px;color:var(--text-muted);">${esc(s.region)}</span>` : ""}</td>
+        <td style="font-size:13px;color:var(--text-muted);max-width:200px;">${esc(s.details || "—")}</td>
         <td>${formatDate(s.createdAt)}</td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${badge}
-          ${s.status !== "done" ? `<button class="btn btn-primary btn-sm" onclick="markSuggestionDone('${d.id}')">✅</button>` : ""}
-          <button class="btn btn-danger btn-sm" onclick="deleteSuggestion('${d.id}')">🗑</button>
+          ${s.status !== "done" ? `<button class="btn btn-primary btn-sm" onclick="markSuggestionDone('${sid(d.id)}')">✅</button>` : ""}
+          <button class="btn btn-danger btn-sm" onclick="deleteSuggestion('${sid(d.id)}')">🗑</button>
         </div></td>
       </tr>`;
     }).join("");
@@ -1112,7 +1213,13 @@ async function showPatientView(planId) {
   hide("auth-screen"); hide("app"); hide("pending-screen");
   show("patient-view");
 
-  const planDoc = await getDoc(doc(db, "plans", planId));
+  let planDoc;
+  try {
+    planDoc = await getDoc(doc(db, "plans", sid(planId)));
+  } catch (e) {
+    el("patient-exercises-list").innerHTML = `<div class="alert alert-danger">Não foi possível carregar o plano. Verifique sua conexão e tente novamente.</div>`;
+    return;
+  }
   if (!planDoc.exists()) {
     el("patient-exercises-list").innerHTML = `<div class="alert alert-danger">Plano não encontrado ou expirado.</div>`;
     return;
@@ -1127,7 +1234,8 @@ async function showPatientView(planId) {
     : (plan.exerciseIds || []).map(id => ({ id, customSets: "", customFrequency: "" }));
 
   const exercises = await Promise.all(planExercises.map(async (pe) => {
-    const d = await getDoc(doc(db, "exercises", pe.id));
+    let d;
+    try { d = await getDoc(doc(db, "exercises", sid(pe.id))); } catch (e) { return null; }
     if (!d.exists()) return null;
     return {
       ...d.data(),
@@ -1143,25 +1251,25 @@ async function showPatientView(planId) {
       <div class="patient-exercise-header" onclick="togglePatientExercise('pex-${i}')">
         <div class="patient-exercise-num">${i + 1}</div>
         <div class="patient-exercise-info">
-          <div class="patient-exercise-name">${ex.name}</div>
-          <div style="font-size:12px;color:var(--text-muted);">${(ex.tags || []).join(" • ")}</div>
+          <div class="patient-exercise-name">${esc(ex.name)}</div>
+          <div style="font-size:12px;color:var(--text-muted);">${esc((ex.tags || []).join(" • "))}</div>
         </div>
         <span id="pex-arrow-${i}" style="color:var(--text-muted);font-size:18px;">▼</span>
       </div>
       <div id="pex-${i}" class="patient-exercise-body hidden">
-        ${ex.imageData ? `<img src="${ex.imageData}" style="display:block;width:100%;max-width:600px;object-fit:contain;border-radius:10px;margin:16px auto;" />` : ""}
+        ${safeImg(ex.imageData) ? `<img src="${safeImg(ex.imageData)}" loading="lazy" style="display:block;width:100%;max-width:600px;object-fit:contain;border-radius:10px;margin:16px auto;" />` : ""}
         <div class="mb-4">
           <div class="section-label">Descrição</div>
-          <div class="exercise-detail-text">${ex.description || "—"}</div>
+          <div class="exercise-detail-text">${esc(ex.description || "—")}</div>
         </div>
         <div class="mb-4">
           <div class="section-label">Como Executar</div>
-          <div class="exercise-detail-text" style="white-space:pre-line;">${ex.instructions || "—"}</div>
+          <div class="exercise-detail-text" style="white-space:pre-line;">${esc(ex.instructions || "—")}</div>
         </div>
         ${ex.displaySets || ex.displayFrequency ? `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-          ${ex.displaySets ? `<div><div class="section-label">Séries / Repetições</div><div class="exercise-detail-text">${ex.displaySets}</div></div>` : ""}
-          ${ex.displayFrequency ? `<div><div class="section-label">Frequência</div><div class="exercise-detail-text">${ex.displayFrequency}</div></div>` : ""}
+          ${ex.displaySets ? `<div><div class="section-label">Séries / Repetições</div><div class="exercise-detail-text">${esc(ex.displaySets)}</div></div>` : ""}
+          ${ex.displayFrequency ? `<div><div class="section-label">Frequência</div><div class="exercise-detail-text">${esc(ex.displayFrequency)}</div></div>` : ""}
         </div>` : ""}
       </div>
     </div>`).join("");

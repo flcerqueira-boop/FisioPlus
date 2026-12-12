@@ -155,6 +155,11 @@
       };
       const ADMIN_EMAIL = "suporte@ortoflix.com";
 
+      // Escapa texto digitado por usuários antes de usar em innerHTML (evita XSS).
+      const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      const sid = (v) => String(v ?? "").replace(/[^A-Za-z0-9_-]/g, "");
+
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app);
@@ -212,7 +217,8 @@
             return;
           }
 
-          tbody.innerHTML = allUsers.map(u => {
+          tbody.innerHTML = allUsers.map(u0 => {
+            const u = { ...u0, id: sid(u0.id) };
             const isAdmin = u.role === "admin";
             const statusBadge = isAdmin
               ? `<span class="badge badge-admin">Admin</span>`
@@ -233,14 +239,14 @@
                     <button class="btn btn-secondary" style="padding:6px 10px;font-size:11px;" onclick="promoteAdmin('${u.id}')">⭐ Tornar admin</button>
                    </div>`;
             return `<tr>
-              <td><strong>${u.name || "—"}</strong></td>
-              <td style="color:var(--text-muted);">${u.email || "—"}</td>
+              <td><strong>${esc(u.name || "—")}</strong></td>
+              <td style="color:var(--text-muted);">${esc(u.email || "—")}</td>
               <td>${statusBadge}</td>
               <td>${actions}</td>
             </tr>`;
           }).join("");
         } catch (e) {
-          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px;color:#f85149;">Erro ao carregar: ${e.message}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px;color:#f85149;">Erro ao carregar: ${esc(e.message)}</td></tr>`;
         }
       }
 
@@ -352,7 +358,7 @@
             el.innerHTML += `<div style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">Sem cliques registrados ainda nos últimos 30 dias.</div>`;
           }
         } catch (e) {
-          el.innerHTML = `<div style="color:#f85149;font-size:12px;">Erro ao carregar analytics: ${e.message}</div>`;
+          el.innerHTML = `<div style="color:#f85149;font-size:12px;">Erro ao carregar analytics: ${esc(e.message)}</div>`;
         }
       }
 

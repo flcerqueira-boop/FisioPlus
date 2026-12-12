@@ -10,7 +10,12 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-NWKJWZLST0');
+    // Remove dados do paciente da URL enviada ao Google Analytics (LGPD).
+    (function () {
+      var u = new URL(window.location.href);
+      ['p', 'pid', 'plan', 'q'].forEach(function (k) { if (u.searchParams.has(k)) u.searchParams.set(k, 'x'); });
+      gtag('config', 'G-NWKJWZLST0', { page_location: u.toString(), page_title: document.title });
+    })();
   </script>
   <!-- Open Graph / WhatsApp Preview -->
   <meta property="og:type" content="website" />
