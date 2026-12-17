@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fisioplus-v9";
+const CACHE_VERSION = "fisioplus-v10";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -6,6 +6,9 @@ const STATIC_ASSETS = [
   "/manifest.json",
   "/fisioplus.css",
   "/fisioplus-perfil.js",
+  "/fp-modulo-auth.js",
+  "/logo-mark.png",
+  "/logo-mark-hub.png",
   "/icon-192.png",
   "/icon-512.png"
 ];
@@ -25,53 +28,97 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== CACHE_VERSION)
+          .filter((k) => k !== CACHE_VERSION && k !== CDN_CACHE)
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
   );
 });
 
-// ─── FETCH: network first para app, cache fallback ────────────────────────
-self.addEventListener("fetch", (event) => {
-  const url = event.request.url;
+// ─── FETCH ────────────────────────────────────────────────────────────────
+// • Bibliotecas do Firebase (www.gstatic.com/firebasejs/<versão>/) e arquivos
+//   de fonte: nunca mudam para a mesma URL → cache primeiro (abre sem rede).
+// • CSS do Google Fonts: usa o cache e atualiza em segundo plano.
+// • Arquivos do próprio site (hub e módulos): rede primeiro; se a rede
+//   demorar ou cair, usa a cópia salva.
+// • Banco de dados, login, EmailJS, Analytics e o painel admin: sempre direto
+//   da rede, sem passar pelo Service Worker.
+const CDN_CACHE = "fisioplus-cdn-v1";
+const NET_TIMEOUT_MS = 4000;
 
-  // Nunca intercepta Firebase, EmailJS, Google Fonts, o painel admin
-  // ou o módulo MQ — essas páginas sempre buscam direto da rede, sem
-  // passar pelo cache do Service Worker.
-  if (
-    url.includes("firestore") ||
-    url.includes("firebase") ||
-    url.includes("googleapis") ||
-    url.includes("emailjs") ||
-    url.includes("gstatic.com") ||
-    url.includes("fonts.googleapis") ||
-    url.includes("painel.html") ||
-    url.includes("/mq/") ||
-    url.includes("/marchalab/") ||
-    url.includes("/testes/")
-  ) {
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  let url;
+  try { url = new URL(req.url); } catch (_) { return; }
+
+  if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) {
+    event.respondWith(cacheFirst(req));
     return;
   }
+  if (url.hostname === "fonts.gstatic.com") {
+    event.respondWith(cacheFirst(req));
+    return;
+  }
+  if (url.hostname === "fonts.googleapis.com") {
+    event.respondWith(staleWhileRevalidate(req));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/painel")) return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Atualiza o cache com a versão mais recente
-        if (response && response.status === 200 && event.request.method === "GET") {
-          const cloned = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, cloned));
-        }
-        return response;
-      })
-      .catch(() => {
-        // Offline: usa cache
-        return caches.match(event.request).then((cached) =>
-          cached || caches.match("/index.html")
-        );
-      })
-  );
+  event.respondWith(networkFirst(event, req));
 });
+
+async function cacheFirst(req) {
+  const cache = await caches.open(CDN_CACHE);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res && (res.ok || res.type === "opaque")) cache.put(req, res.clone());
+  return res;
+}
+
+async function staleWhileRevalidate(req) {
+  const cache = await caches.open(CDN_CACHE);
+  const hit = await cache.match(req);
+  const net = fetch(req).then((res) => {
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  }).catch(() => hit);
+  return hit || net;
+}
+
+async function networkFirst(event, req) {
+  const cache = await caches.open(CACHE_VERSION);
+  const net = fetch(req).then((res) => {
+    if (res && res.status === 200) {
+      const copy = res.clone();
+      event.waitUntil(cache.put(req, copy));
+    }
+    return res;
+  });
+  // Página aberta com parâmetros (ex.: /?plan=...) usa a mesma cópia salva.
+  const fromCache = () => caches.match(req, { ignoreSearch: req.mode === "navigate" });
+  let timer;
+  const slow = new Promise((resolve) => {
+    timer = setTimeout(async () => resolve(await fromCache()), NET_TIMEOUT_MS);
+  });
+  try {
+    const res = await Promise.race([net, slow.then((c) => c || net)]);
+    clearTimeout(timer);
+    return res;
+  } catch (_) {
+    clearTimeout(timer);
+    const c = await fromCache();
+    if (c) return c;
+    if (req.mode === "navigate") {
+      const home = await caches.match("/index.html");
+      if (home) return home;
+    }
+    return Response.error();
+  }
+}
 
 // ─── MESSAGE: força update quando solicitado pelo app ────────────────────
 self.addEventListener("message", (event) => {

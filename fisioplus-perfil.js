@@ -187,3 +187,28 @@
   window.FPPerfil = { esc, safeLogo, waNumber, waLink, phoneLabel, instaHandle, siteUrl, emailOk, contacts, hasAny,
     headerHtml, footerHtml, patientCardHtml, loadCompat, remember, cached };
 })();
+
+/* ─── Sessão em cache (abre o hub e os módulos na hora) ──────────────────
+   Guarda no aparelho só o necessário para desenhar a tela (nome, papel,
+   status, perfil). A conferência real com o Firebase continua acontecendo
+   em segundo plano; se a sessão não valer mais, a tela volta ao login.
+   É apagada ao sair da conta. */
+(function () {
+  const KEY = "fp_sessao_v1";
+  const FIELDS = ["name", "email", "role", "status", "tipo", "crefito", "profile"];
+  function get() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || "null");
+      return s && s.uid && s.data ? s : null;
+    } catch (_) { return null; }
+  }
+  function set(uid, data) {
+    if (!uid || !data) return;
+    const d = {};
+    FIELDS.forEach((k) => { if (data[k] !== undefined) d[k] = data[k]; });
+    try { localStorage.setItem(KEY, JSON.stringify({ uid, data: d, at: Date.now() })); } catch (_) {}
+  }
+  function clear() { try { localStorage.removeItem(KEY); } catch (_) {} }
+  function liberado(data) { return !!data && (data.status === "approved" || data.role === "admin"); }
+  window.FPSessao = { get, set, clear, liberado };
+})();

@@ -20,10 +20,15 @@
     </script>
 
     <meta name="theme-color" content="#0d1117"/>
+    <!-- Baixa o MQ enquanto o login é conferido (em vez de só depois) -->
+    <link rel="modulepreload" href="/mq/app.js" crossorigin/>
 
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-      import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+      import {
+        initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence,
+        onAuthStateChanged
+      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
       import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
       // MESMA config e MESMO nome (padrão, sem 2º parâmetro) que o index.html
@@ -39,7 +44,11 @@
       };
 
       const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
+      // Sem o login com Google (popup/redirect): o Fisio+ só usa e-mail e senha,
+      // e esse módulo baixava scripts e um iframe extra a cada abertura.
+      const auth = initializeAuth(app, {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+      });
       const db = getFirestore(app);
 
       function mostrarErro(titulo, detalhe) {
@@ -78,7 +87,31 @@
         carregarAppJs();
       } else {
 
+      // Sessão salva pelo Fisio+ neste aparelho (fisioplus-perfil.js → FPSessao).
+      function sessaoLiberada(uid) {
+        try {
+          const s = JSON.parse(localStorage.getItem("fp_sessao_v1") || "null");
+          return !!s && s.uid === uid && !!s.data && (s.data.status === "approved" || s.data.role === "admin");
+        } catch (_) { return false; }
+      }
+
       async function carregarMQ(user) {
+        window.__fisioplusUser = {
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName || user.email,
+        };
+        // Já aprovado antes neste aparelho: abre na hora e confere em segundo plano.
+        if (sessaoLiberada(user.uid)) {
+          carregarAppJs();
+          getDoc(doc(db, "users", user.uid)).then((d) => {
+            if (!d.exists() || d.data().status !== "approved") {
+              try { localStorage.removeItem("fp_sessao_v1"); } catch (_) {}
+              location.reload();
+            }
+          }).catch(() => {});
+          return;
+        }
         try {
           const userDoc = await getDoc(doc(db, "users", user.uid));
           if (!userDoc.exists() || userDoc.data().status !== "approved") {
@@ -93,12 +126,6 @@
         // Repassa a identidade do Fisio+ pro app.js usar — ele vai pular
         // a checagem própria de login e cuidar sozinho da sessão técnica
         // que precisa pro Firestore dele.
-        window.__fisioplusUser = {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName || user.email,
-        };
-
         carregarAppJs();
       }
 

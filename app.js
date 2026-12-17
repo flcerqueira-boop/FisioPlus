@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {
-  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut, onAuthStateChanged, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
@@ -36,7 +37,14 @@ async function sendApprovalEmail(userName, userEmail) {
 }
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// initializeAuth em vez de getAuth: o app só usa e-mail e senha, então não
+// carrega o módulo de login com Google (popup/redirect). Em celular, esse
+// módulo baixava scripts e um iframe do Google a CADA abertura de página e
+// o login esperava por eles — era a maior causa da lentidão ao trocar de tela.
+// As sessões já salvas continuam valendo (mesma persistência do getAuth).
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 auth.languageCode = "pt-BR"; // e-mails do Firebase (ex.: redefinição de senha) em português
 // Cache local do Firestore (IndexedDB): o que já foi aberto continua
 // disponível sem internet e as leituras repetidas saem do aparelho.
@@ -101,16 +109,35 @@ function formatDate(ts) {
 
 // ─── AUTH STATE ───────────────────────────────────────────────────────────
 const _patientPlanId = new URLSearchParams(window.location.search).get("plan");
+
+// Resolve quando o Firebase confirma quem está logado (currentUser pronto).
+let _authReadyResolve;
+const authReady = new Promise((res) => { _authReadyResolve = res; });
+
+// Abertura instantânea: se este aparelho já tem uma sessão salva, mostra o
+// hub na hora com os dados guardados e confere com o Firebase em segundo plano.
+let _bootFromCache = false;
+if (!_patientPlanId && window.FPSessao) {
+  const s = FPSessao.get();
+  if (s && s.data.status !== "pending" && s.data.status !== "rejected") {
+    currentUserData = s.data;
+    _bootFromCache = true;
+    showApp();
+  }
+}
 if (_patientPlanId) {
   showPatientView(_patientPlanId);
 } else {
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       currentUser = user;
+      _authReadyResolve(user);
       await loadUserData(user);
     } else {
       currentUser = null;
       currentUserData = null;
+      _bootFromCache = false;
+      window.FPSessao?.clear();
       showAuthScreen();
     }
   });
@@ -150,21 +177,40 @@ async function loadUserData(user) {
     } else {
       currentUserData = userDoc.data();
     }
-    if (currentUserData.status === "pending") { showPendingScreen(false); return; }
-    if (currentUserData.status === "rejected") { showPendingScreen(true); return; }
+    window.FPSessao?.set(user.uid, currentUserData);
+    if (currentUserData.status === "pending") { _bootFromCache = false; showPendingScreen(false); return; }
+    if (currentUserData.status === "rejected") { _bootFromCache = false; showPendingScreen(true); return; }
+    if (_bootFromCache && inAppScreens()) {
+      // Já está no hub/módulo (aberto pelo cache): só atualiza os dados na tela,
+      // sem tirar a pessoa de onde ela está.
+      _bootFromCache = false;
+      updateHubGreeting();
+      updateProfileNudge();
+      if (!el("app").classList.contains("hidden")) applyRoleUI();
+      return;
+    }
     showApp();
-  } catch (e) { console.error(e); showAuthScreen(); }
+  } catch (e) {
+    console.error(e);
+    // Sem internet, mas com sessão salva: continua usando o que já está na tela.
+    if (_bootFromCache && inAppScreens()) return;
+    showAuthScreen();
+  }
+}
+
+function inAppScreens() {
+  return !el("hub-screen").classList.contains("hidden") || !el("app").classList.contains("hidden");
 }
 
 // ─── AUTH SCREENS ─────────────────────────────────────────────────────────
 function showAuthScreen() {
   hide("loading-screen-root");
-  hide("app"); hide("pending-screen"); hide("patient-view");
+  hide("app"); hide("pending-screen"); hide("patient-view"); hide("hub-screen");
   show("auth-screen");
 }
 function showPendingScreen(rejected = false) {
   hide("loading-screen-root");
-  hide("app"); hide("auth-screen"); hide("patient-view");
+  hide("app"); hide("auth-screen"); hide("patient-view"); hide("hub-screen");
   show("pending-screen");
   if (rejected) {
     el("pending-icon").textContent = "❌";
@@ -251,7 +297,14 @@ window.closePromoModal = () => {
   }
 };
 
-window.enterApp = () => {
+window.enterApp = async () => {
+  if (!currentUser) {
+    // Aberto pelo cache: espera o Firebase confirmar o login (normalmente <1s).
+    hide("hub-screen");
+    show("loading-screen-root");
+    await authReady;
+    hide("loading-screen-root");
+  }
   hide("hub-screen");
   show("app");
   applyRoleUI();
@@ -401,6 +454,7 @@ window.doRegister = async () => {
 
 // ─── LOGOUT ───────────────────────────────────────────────────────────────
 window.doLogout = async () => {
+  window.FPSessao?.clear();
   await signOut(auth);
   selectedForPlan = [];
   favorites.clear();
@@ -1146,6 +1200,7 @@ function updateProfileNudge() {
 }
 
 window.openProfileModal = async () => {
+  if (!currentUser) await authReady;
   hide("pf-error"); hide("pf-success");
   const pr = currentUserData?.profile || {};
   const vis = pr.show || { whatsapp: true };
@@ -1255,6 +1310,7 @@ window.saveProfile = async () => {
     await updateDoc(doc(db, "users", currentUser.uid), { profile: data });
     currentUserData.profile = data;
     FPPerfil.remember(currentUser.uid, pub);
+    window.FPSessao?.set(currentUser.uid, currentUserData);
     updateHubGreeting();
     updateProfileNudge();
     el("pf-success").textContent = "Perfil salvo! Ele já aparece nos relatórios e nos planos enviados aos pacientes.";
