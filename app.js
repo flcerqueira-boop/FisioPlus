@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged
+  signOut, onAuthStateChanged, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -37,6 +37,7 @@ async function sendApprovalEmail(userName, userEmail) {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = "pt-BR"; // e-mails do Firebase (ex.: redefinição de senha) em português
 // Cache local do Firestore (IndexedDB): o que já foi aberto continua
 // disponível sem internet e as leituras repetidas saem do aparelho.
 let db;
@@ -318,6 +319,7 @@ window.switchAuthTab = (tab) => {
 // ─── LOGIN ────────────────────────────────────────────────────────────────
 window.doLogin = async () => {
   hideError("login-error");
+  hide("login-info");
   const email = el("login-email").value.trim();
   const password = el("login-password").value;
   if (!email || !password) { showError("login-error", "Preencha todos os campos."); return; }
@@ -332,6 +334,34 @@ window.doLogin = async () => {
     };
     showError("login-error", msgs[e.code] || "Erro ao entrar.");
   }
+};
+
+// ─── ESQUECI MINHA SENHA ──────────────────────────────────────────────────
+// Usa o e-mail de redefinição gratuito do Firebase. A mensagem é a mesma
+// exista ou não a conta, para não revelar quais e-mails estão cadastrados.
+window.doPasswordReset = async () => {
+  hideError("login-error");
+  hide("login-info");
+  const email = el("login-email").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showError("login-error", "Digite seu e-mail no campo acima e toque em \"Esqueci minha senha\" de novo.");
+    el("login-email").focus();
+    return;
+  }
+  const btn = el("forgot-btn");
+  btn.disabled = true;
+  try {
+    await sendPasswordResetEmail(auth, email);
+  } catch (e) {
+    if (e.code === "auth/invalid-email") { showError("login-error", "E-mail inválido."); btn.disabled = false; return; }
+    if (e.code === "auth/too-many-requests") { showError("login-error", "Muitas tentativas. Tente de novo em alguns minutos."); btn.disabled = false; return; }
+    if (e.code === "auth/network-request-failed") { showError("login-error", "Sem conexão. Verifique a internet e tente de novo."); btn.disabled = false; return; }
+    // auth/user-not-found e outros: segue com a mesma mensagem neutra.
+  }
+  const info = el("login-info");
+  info.textContent = `Se houver uma conta com ${email}, enviamos um link para criar uma nova senha. Confira a caixa de entrada e o spam.`;
+  info.classList.remove("hidden");
+  setTimeout(() => { btn.disabled = false; }, 30000);
 };
 
 // ─── REGISTER ────────────────────────────────────────────────────────────

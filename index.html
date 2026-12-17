@@ -290,6 +290,7 @@
     </div>
     <div id="login-form">
       <div id="login-error" class="alert alert-danger hidden"></div>
+      <div id="login-info" class="alert alert-success hidden"></div>
       <div class="form-group">
         <label class="form-label">E-mail</label>
         <input type="email" id="login-email" class="form-control" placeholder="seu@email.com" />
@@ -299,6 +300,9 @@
         <input type="password" id="login-password" class="form-control" placeholder="••••••••" />
       </div>
       <button class="btn btn-primary mt-4" onclick="doLogin()">Entrar</button>
+      <div style="text-align:center;margin-top:14px;">
+        <button type="button" id="forgot-btn" onclick="doPasswordReset()" style="background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">Esqueci minha senha</button>
+      </div>
     </div>
     <div id="register-form" class="hidden">
       <div id="register-error" class="alert alert-danger hidden"></div>
@@ -402,6 +406,14 @@
         <div style="flex:1;">
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Marcha Lab</div>
           <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Análise observacional da marcha, testes de caminhada, calculadoras e atlas das fases.</div>
+        </div>
+      </a>
+
+      <a class="hub-card" href="/testes/app.html" onclick="trackCardClick('TESTES')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="width:50px;height:50px;border-radius:14px;background:rgba(249,115,22,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16l3-6 4 3 5-8"/><circle cx="18" cy="5" r="1.6"/></svg></div>
+        <div style="flex:1;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Testes Funcionais</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Hop tests e Y-Balance com índice de simetria (LSI) e relatório de retorno ao esporte.</div>
         </div>
       </a>
 
