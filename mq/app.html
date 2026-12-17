@@ -50,6 +50,10 @@
         persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
       });
       const db = getFirestore(app);
+      // O MQ (app.js) usa o MESMO banco do Fisio+ (cadastro único de pacientes).
+      // Só um link antigo, de paciente ainda não copiado do banco antigo do MQ,
+      // abre no banco antigo (veja abaixo).
+      window.__MQ_FB = firebaseConfig;
 
       function mostrarErro(titulo, detalhe) {
         document.getElementById('root').innerHTML = `
@@ -84,7 +88,17 @@
       // nem do Fisio+ nem do FisioQ. Vai direto pro questionário.
       const params = new URLSearchParams(window.location.search);
       if (params.get('q')) {
-        carregarAppJs();
+        const pid = params.get('pid');
+        const abrir = () => carregarAppJs();
+        if (!pid) abrir();
+        else getDoc(doc(db, "patients", pid)).then(async (d) => {
+          if (!d.exists()) {
+            // Link enviado antes da mudança, de paciente que ainda está só no
+            // banco antigo: as respostas vão para lá e são copiadas depois.
+            const { FISIOQ_CONFIG } = await import("/fp-migrar-mq.js");
+            window.__MQ_FB = FISIOQ_CONFIG;
+          }
+        }).catch(() => {}).finally(abrir);
       } else {
 
       // Sessão salva pelo Fisio+ neste aparelho (fisioplus-perfil.js → FPSessao).
@@ -95,6 +109,23 @@
         } catch (_) { return false; }
       }
 
+      // Traz uma única vez os pacientes do MQ antigo para o banco do Fisio+.
+      async function trazerDadosAntigos(uid) {
+        try {
+          const m = await import("/fp-migrar-mq.js");
+          if (m.jaMigrado(uid)) return;
+          document.getElementById('root').innerHTML = `
+            <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;">
+              <div style="text-align:center;color:white;font-family:sans-serif;padding:20px">
+                <div style="font-size:32px;margin-bottom:12px;">📋</div>
+                <div style="font-size:14px;color:rgba(255,255,255,0.75);">Trazendo seus pacientes do MQ para o cadastro do Fisio+…</div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.45);margin-top:6px">Só acontece uma vez.</div>
+              </div>
+            </div>`;
+          await Promise.race([m.migrarMQ(db, uid), new Promise((r) => setTimeout(r, 15000))]);
+        } catch (e) { console.warn(e); }
+      }
+
       async function carregarMQ(user) {
         window.__fisioplusUser = {
           uid: user.uid,
@@ -103,6 +134,7 @@
         };
         // Já aprovado antes neste aparelho: abre na hora e confere em segundo plano.
         if (sessaoLiberada(user.uid)) {
+          await trazerDadosAntigos(user.uid);
           carregarAppJs();
           getDoc(doc(db, "users", user.uid)).then((d) => {
             if (!d.exists() || d.data().status !== "approved") {
@@ -123,9 +155,10 @@
           return;
         }
 
-        // Repassa a identidade do Fisio+ pro app.js usar — ele vai pular
-        // a checagem própria de login e cuidar sozinho da sessão técnica
-        // que precisa pro Firestore dele.
+        // Repassa a identidade do Fisio+ pro app.js usar — ele pula a
+        // checagem própria de login e usa a MESMA sessão (salva no aparelho)
+        // para falar com o banco do Fisio+.
+        await trazerDadosAntigos(user.uid);
         carregarAppJs();
       }
 

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fisioplus-v13";
+const CACHE_VERSION = "fisioplus-v14";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   "/fp-modulo-auth.js",
   "/fp-pacientes.js",
   "/fp-avaliacoes.js",
+  "/fp-migrar-mq.js",
   "/logo-mark.png",
   "/logo-mark-hub.png",
   "/icon-192.png",

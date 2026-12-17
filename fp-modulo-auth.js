@@ -56,6 +56,8 @@ try {
     emit("fp-auth", { estado: ok ? "ok" : "pendente", uid: u.uid });
     if (ok) _pronto({ uid: u.uid });
     if (!ok) return;
+    // Pacientes do MQ antigo → cadastro único (uma vez por aparelho)
+    import("/fp-migrar-mq.js").then((m) => m.migrarMQ(db, u.uid)).catch(() => {});
     try {
       const p = await getDoc(doc(db, "profiles", u.uid));
       const perfil = p.exists() ? p.data() : null;

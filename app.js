@@ -1016,6 +1016,14 @@ if (_novoPlanoPara && !_patientPlanId) {
   });
 }
 
+// Pacientes do MQ antigo (outro banco) → cadastro único do Fisio+. Uma vez
+// por aparelho, em segundo plano, sem atrasar a abertura.
+if (!_patientPlanId) userReady.then(() => setTimeout(() => {
+  const d = currentUserData;
+  if (!currentUser || !d || (d.status !== "approved" && d.role !== "admin")) return;
+  import("/fp-migrar-mq.js").then((m) => m.migrarMQ(db, currentUser.uid)).catch((e) => console.warn(e));
+}, 1500));
+
 // ─── PLANS PAGE ───────────────────────────────────────────────────────────
 async function loadPlansPage() {
   const tbody = el("plans-table-body");
