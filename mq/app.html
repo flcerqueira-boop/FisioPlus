@@ -93,10 +93,11 @@
         if (!pid) abrir();
         else getDoc(doc(db, "patients", pid)).then(async (d) => {
           if (!d.exists()) {
+            const m = await import("/fp-migrar-mq.js");
+            if (await m.bancoAntigoFechado(db)) return; // tudo já está no banco do Fisio+
             // Link enviado antes da mudança, de paciente que ainda está só no
             // banco antigo: as respostas vão para lá e são copiadas depois.
-            const { FISIOQ_CONFIG } = await import("/fp-migrar-mq.js");
-            window.__MQ_FB = FISIOQ_CONFIG;
+            window.__MQ_FB = m.FISIOQ_CONFIG;
           }
         }).catch(() => {}).finally(abrir);
       } else {

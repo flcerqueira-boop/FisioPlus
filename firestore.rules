@@ -163,7 +163,9 @@ service cloud.firestore {
       allow get: if true;
       allow list: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
 
-      allow create: if isApproved() && request.resource.data.profId == request.auth.uid;
+      allow create: if (isApproved() && request.resource.data.profId == request.auth.uid)
+        // admin trazendo os pacientes do banco antigo do MQ (painel)
+        || (isAdmin() && request.resource.data.get('migradoDoMQ', false) == true);
 
       allow update: if
         // o profissional dono (ou admin) edita livremente, sem trocar o dono
@@ -184,6 +186,8 @@ service cloud.firestore {
 
       // Feita pelo profissional dentro do MQ…
       allow create: if (isApproved() && request.resource.data.profId == request.auth.uid)
+        // …ou pelo admin, trazendo do banco antigo do MQ (painel)…
+        || (isAdmin() && request.resource.data.get('migradoDoMQ', false) == true)
         // …ou pelo paciente via link (ligada a um paciente que existe, ou
         // sem paciente quando o link foi gerado sem cadastro).
         || (request.resource.data.via == 'link'

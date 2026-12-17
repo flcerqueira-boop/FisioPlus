@@ -12,7 +12,7 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { initializeAuth, inMemoryPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  getFirestore, collection, query, where, getDocs, doc, setDoc
+  getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const FISIOQ_CONFIG = {
@@ -25,6 +25,18 @@ export const FISIOQ_CONFIG = {
 };
 
 const chave = (uid) => "fp_mq_migrado_" + uid;
+
+// Depois que o admin traz TUDO do banco antigo (painel), ele marca
+// config/mq.migradoTudo e o banco antigo é fechado: ninguém mais lê de lá.
+export async function bancoAntigoFechado(db) {
+  try { if (localStorage.getItem("fp_mq_fechado")) return true; } catch (_) {}
+  try {
+    const d = await getDoc(doc(db, "config", "mq"));
+    const ok = d.exists() && d.data().migradoTudo === true;
+    if (ok) try { localStorage.setItem("fp_mq_fechado", "1"); } catch (_) {}
+    return ok;
+  } catch (_) { return false; }
+}
 export const jaMigrado = (uid) => { try { return !!localStorage.getItem(chave(uid)); } catch (_) { return false; } };
 
 let antigo = null; // { auth, db } do projeto antigo (um por página)
@@ -42,8 +54,12 @@ export function migrarMQ(db, uid) {
   if (!uid || jaMigrado(uid)) return Promise.resolve({ pulou: true });
   return emAndamento || (emAndamento = (async () => {
     try {
+      if (await bancoAntigoFechado(db)) {
+        try { localStorage.setItem(chave(uid), "fechado"); } catch (_) {}
+        return { pulou: true };
+      }
       const old = bancoAntigo();
-      if (!old.auth.currentUser) await signInAnonymously(old.auth);
+      try { if (!old.auth.currentUser) await signInAnonymously(old.auth); } catch (_) { /* regras abertas não exigem */ }
 
       const [velhos, novos] = await Promise.all([
         getDocs(query(collection(old.db, "patients"), where("profId", "==", uid))),
@@ -85,4 +101,36 @@ export function migrarMQ(db, uid) {
       emAndamento = null;
     }
   })());
+}
+
+// ─── Admin: traz TODOS os dados do banco antigo de uma vez (painel) ─────────
+// Cria aqui só o que ainda não existe (mesmo id); não altera nem apaga nada
+// do banco antigo. No fim marca config/mq.migradoTudo.
+export async function migrarTudoMQ(db, progresso = () => {}) {
+  const old = bancoAntigo();
+  try { if (!old.auth.currentUser) await signInAnonymously(old.auth); } catch (_) { /* regras abertas não exigem */ }
+  progresso("Lendo o banco antigo do MQ…");
+  const [pOld, eOld, pNew, eNew] = await Promise.all([
+    getDocs(collection(old.db, "patients")), getDocs(collection(old.db, "evaluations")),
+    getDocs(collection(db, "patients")), getDocs(collection(db, "evaluations"))
+  ]);
+  const temP = new Set(pNew.docs.map((d) => d.id)), temE = new Set(eNew.docs.map((d) => d.id));
+  const novosP = pOld.docs.filter((d) => !temP.has(d.id));
+  const novosE = eOld.docs.filter((d) => !temE.has(d.id));
+  const ops = [
+    ...novosP.map((d) => [doc(db, "patients", d.id), { ...d.data(), evals: Array.isArray(d.data().evals) ? d.data().evals : [], migradoDoMQ: true }]),
+    ...novosE.map((d) => [doc(db, "evaluations", d.id), { ...d.data(), migradoDoMQ: true }])
+  ];
+  // Gravações individuais (20 por vez): cada uma passa pelas regras sozinha.
+  for (let i = 0; i < ops.length; i += 20) {
+    progresso(`Copiando… ${Math.min(i + 20, ops.length)} de ${ops.length}`);
+    await Promise.all(ops.slice(i, i + 20).map(([ref, dados]) => setDoc(ref, dados)));
+  }
+  const res = {
+    pacientesAntigo: pOld.size, avaliacoesAntigo: eOld.size,
+    pacientesCopiados: novosP.length, avaliacoesCopiadas: novosE.length
+  };
+  await setDoc(doc(db, "config", "mq"), { migradoTudo: true, em: new Date().toISOString(), ...res });
+  try { localStorage.setItem("fp_mq_fechado", "1"); } catch (_) {}
+  return res;
 }
