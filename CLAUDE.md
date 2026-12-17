@@ -62,6 +62,19 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
   simples**: nome, idade, sexo e condição. Nada de telefone, endereço ou
   evolução clínica no documento do paciente.
 
+### Contato do paciente (decidido em 17/12/2026, **NÃO FAZER AINDA**)
+
+- Hoje o WhatsApp do plano abre sem número (`wa.me/?text=`): o profissional
+  escolhe o contato na agenda.
+- Decisão do dono: **opção 2**. Telefone e e-mail num cadastro de contato
+  **separado e protegido** (só o profissional dono lê, ex.: coleção própria
+  owner-only). Nunca no `patients/{id}`, que abre pelo link do MQ.
+  - O botão do WhatsApp abre direto a conversa (`wa.me/55<número>?text=`).
+  - Botão "Enviar por e-mail" (`mailto:` com a mensagem pronta).
+  - Precisa de regra nova no Firestore (o dono publica antes).
+- Ainda a combinar: telefone opcional (sugestão) ou obrigatório; campo de
+  telefone também no uso rápido (plano sem cadastro).
+
 ### Meu perfil (identidade do profissional)
 
 - Campos: nome, CREFITO, especialidade, clínica, logo e contatos (endereço,
@@ -103,10 +116,9 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
 2. ✅ Cadastro único de pacientes, com linha do tempo e vínculo de planos
    (publicado em 17/12/2026).
 3. ⏳ **Testes Funcionais (e Marcha Lab) salvos na nuvem, ligados ao paciente.**
-   - Testes Funcionais: pronto no branch `claude/testes-nuvem` (coleção
-     `assessments`, tabela "Evolução" no relatório, linha do tempo, abrir por
-     `?aval=<id>`, exportação). **Aguarda o dono publicar a regra
-     `assessments`** do `firestore.rules` antes de ir ao ar.
+   - ✅ Testes Funcionais: publicado em 17/12/2026 (coleção `assessments`,
+     regra publicada pelo dono; tabela "Evolução" no relatório, linha do tempo,
+     abrir por `?aval=<id>`, exportação).
    - Marcha Lab: depois, no mesmo formato (`tipo: "marcha"`, já aceito pela regra).
 4. ⏸️ **Módulo de Dinamometria — EM ESPERA** por decisão do dono (17/12/2026):
    "vamos segurar o dinamômetro e fazer tudo que está ao nosso alcance com o
