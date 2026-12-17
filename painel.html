@@ -338,9 +338,9 @@
             const card = d.data().card || "?";
             counts[card] = (counts[card] || 0) + 1;
           });
-          const labels = { ME: "Exercícios (ME)", MQ: "Questionários (MQ)", MARCHALAB: "Marcha Lab", TESTES: "Testes Funcionais", CBDF: "CBDF", ORTOFLIX: "OrtoFlix" };
+          const labels = { PACIENTES: "Pacientes", ME: "Exercícios (ME)", MQ: "Questionários (MQ)", MARCHALAB: "Marcha Lab", TESTES: "Testes Funcionais", CBDF: "CBDF", ORTOFLIX: "OrtoFlix" };
           const max = Math.max(1, ...Object.values(counts));
-          const ordem = ["ME", "MQ", "MARCHALAB", "TESTES", "CBDF", "ORTOFLIX"];
+          const ordem = ["PACIENTES", "ME", "MQ", "MARCHALAB", "TESTES", "CBDF", "ORTOFLIX"];
           el.innerHTML = ordem.map(card => {
             const n = counts[card] || 0;
             const pct = Math.round((n / max) * 100);

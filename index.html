@@ -398,6 +398,16 @@
 
       <div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--text-subtle);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;">Ferramentas disponíveis</div>
 
+      <!-- Pacientes (cadastro único + linha do tempo) -->
+      <a class="hub-card" href="/pacientes/app.html" onclick="trackCardClick('PACIENTES')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;">
+        <div style="width:50px;height:50px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div style="flex:1;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Pacientes</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Cadastro único para todas as ferramentas, com a linha do tempo de cada paciente.</div>
+        </div>
+        <div style="color:var(--text-subtle);font-size:18px;">→</div>
+      </a>
+
       <!-- Exercícios Domiciliares -->
       <div class="hub-card" onclick="trackCardClick('ME');enterApp()" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
         <div style="width:50px;height:50px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.2"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg></div>
@@ -510,6 +520,7 @@
     <button class="nav-item" onclick="navigateTo('exercises')" id="nav-exercises"><span class="icon">🏋️</span> Exercícios</button>
     <button class="nav-item" onclick="navigateTo('favorites')" id="nav-favorites"><span class="icon">⭐</span> Favoritos</button>
     <button class="nav-item" onclick="navigateTo('plans')" id="nav-plans"><span class="icon">📋</span> Planos</button>
+    <button class="nav-item" onclick="openPatients()" id="nav-patients"><span class="icon">👥</span> Pacientes</button>
     <div id="admin-nav" class="hidden">
       <div class="nav-section">Admin</div>
       <button class="nav-item" onclick="navigateTo('manage-exercises')" id="nav-manage-exercises"><span class="icon">➕</span> Gerenciar Exercícios</button>
@@ -595,6 +606,7 @@
         <div id="dashboard-pro-actions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
           <button class="btn btn-secondary" onclick="navigateTo('exercises')" style="justify-content:flex-start;">🏋️ Ver Exercícios</button>
           <button class="btn btn-secondary" onclick="navigateTo('plans')" style="justify-content:flex-start;">📋 Criar Plano</button>
+          <button class="btn btn-secondary" onclick="openPatients()" style="justify-content:flex-start;">👥 Pacientes</button>
           <button class="btn btn-secondary" onclick="navigateTo('favorites')" style="justify-content:flex-start;">⭐ Meus Favoritos</button>
           <button class="btn btn-secondary" onclick="navigateTo('ortoflix')" style="justify-content:flex-start;border-color:var(--accent);color:var(--accent);">🎬 Conheça a OrtoFlix</button>
         </div>
@@ -640,7 +652,10 @@
     <div id="page-plans" class="hidden">
       <div class="flex items-center justify-between mb-4">
         <div><div class="page-title">Planos</div><div class="page-subtitle">Planos de exercícios enviados aos pacientes</div></div>
-        <button class="btn btn-primary btn-sm" onclick="navigateTo('exercises')">➕ Novo Plano</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          <button class="btn btn-secondary btn-sm" onclick="openPatients()">👥 Pacientes</button>
+          <button class="btn btn-primary btn-sm" onclick="navigateTo('exercises')">➕ Novo Plano</button>
+        </div>
       </div>
       <div class="card">
         <div class="table-wrap">
@@ -728,6 +743,7 @@
   <div class="form-group">
     <label class="form-label">Nome do Paciente</label>
     <input type="text" id="plan-patient-name" class="form-control" placeholder="Ex: João Silva" />
+    <div id="plan-patient-link" style="margin-top:8px;"></div>
   </div>
   <div class="divider"></div>
   <div id="plan-exercises-list" style="margin-bottom:16px;">

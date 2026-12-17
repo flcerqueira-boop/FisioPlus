@@ -22,12 +22,19 @@ const FIREBASE_CONFIG = {
 
 const emit = (nome, detail) => window.dispatchEvent(new CustomEvent(nome, { detail }));
 
+// Para outros scripts da página (ex.: cadastro de pacientes):
+//   import { db, usuarioPronto } from "/fp-modulo-auth.js";
+//   const { uid } = await usuarioPronto;   // resolve quando o login é confirmado
+export let db = null;
+let _pronto;
+export const usuarioPronto = new Promise((res) => { _pronto = res; });
+
 try {
   const app = initializeApp(FIREBASE_CONFIG);
   const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
   });
-  const db = getFirestore(app);
+  db = getFirestore(app);
 
   onAuthStateChanged(auth, async (u) => {
     if (!u) { window.FPSessao?.clear(); emit("fp-auth", { estado: "login" }); return; }
@@ -39,12 +46,15 @@ try {
     if (falhou) {
       // Sem rede: confia na sessão salva no aparelho, se for deste usuário.
       const s = window.FPSessao?.get();
-      emit("fp-auth", { estado: s && s.uid === u.uid && FPSessao.liberado(s.data) ? "ok" : "erro", uid: u.uid });
+      const offlineOk = !!s && s.uid === u.uid && FPSessao.liberado(s.data);
+      emit("fp-auth", { estado: offlineOk ? "ok" : "erro", uid: u.uid });
+      if (offlineOk) _pronto({ uid: u.uid });
       return;
     }
     const ok = window.FPSessao ? FPSessao.liberado(dados) : !!dados && dados.status === "approved";
     if (dados) window.FPSessao?.set(u.uid, dados);
     emit("fp-auth", { estado: ok ? "ok" : "pendente", uid: u.uid });
+    if (ok) _pronto({ uid: u.uid });
     if (!ok) return;
     try {
       const p = await getDoc(doc(db, "profiles", u.uid));
@@ -57,3 +67,25 @@ try {
   console.warn("Firebase não iniciado:", err);
   emit("fp-auth", { estado: "erro" });
 }
+
+// Cadastro único de pacientes nos módulos (carregado só quando usado):
+//   FPPacientes.abrir({ modo: "gerenciar" })
+//   FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => ... })  // p.iniciais pronto
+let _pacMod = null;
+window.FPPacientes = {
+  async abrir(opts = {}) {
+    try {
+      const [m, u] = await Promise.all([_pacMod || (_pacMod = import("/fp-pacientes.js")), usuarioPronto]);
+      const escolher = opts.onEscolher;
+      return m.abrirPainel({
+        ...opts,
+        api: m.pacientesApi(db, u.uid),
+        onEscolher: escolher ? (p) => escolher({ ...p, iniciais: m.iniciais(p.name) }) : undefined
+      });
+    } catch (e) {
+      _pacMod = null;
+      console.error(e);
+      alert("Não foi possível abrir os pacientes. Verifique a internet e tente de novo.");
+    }
+  }
+};

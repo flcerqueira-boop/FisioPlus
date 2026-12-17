@@ -77,6 +77,7 @@ let currentPage = "dashboard";
 let editingExerciseId = null;
 let currentDetailExercise = null;
 let editingPlanId = null; // plano em edição (null = criando um novo)
+let planPatient = null;   // paciente do cadastro ligado ao plano em montagem: { id, name }
 let usersById = {};       // cache da lista de usuários (admin)
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────
@@ -113,6 +114,9 @@ const _patientPlanId = new URLSearchParams(window.location.search).get("plan");
 // Resolve quando o Firebase confirma quem está logado (currentUser pronto).
 let _authReadyResolve;
 const authReady = new Promise((res) => { _authReadyResolve = res; });
+// Resolve quando os dados do usuário já foram conferidos e a tela certa está aberta.
+let _userReadyResolve;
+const userReady = new Promise((res) => { _userReadyResolve = res; });
 
 // Abertura instantânea: se este aparelho já tem uma sessão salva, mostra o
 // hub na hora com os dados guardados e confere com o Firebase em segundo plano.
@@ -187,9 +191,11 @@ async function loadUserData(user) {
       updateHubGreeting();
       updateProfileNudge();
       if (!el("app").classList.contains("hidden")) applyRoleUI();
+      _userReadyResolve();
       return;
     }
     showApp();
+    _userReadyResolve();
   } catch (e) {
     console.error(e);
     // Sem internet, mas com sessão salva: continua usando o que já está na tela.
@@ -728,6 +734,7 @@ window.openPlanPanel = () => {
   el("main").classList.add("plan-open");
   hide("plan-link-result");
   renderPlanPanel();
+  renderPlanPatientLink();
 };
 window.closePlanPanel = () => {
   el("plan-panel").classList.remove("open");
@@ -745,6 +752,7 @@ function exitPlanEditMode() {
   editingPlanId = null;
   selectedForPlan = [];
   el("plan-patient-name").value = "";
+  setPlanPatient(null);
   el("plan-count").textContent = 0;
   planActionButton().textContent = "🔗 Gerar Link para Paciente";
   if (currentPage === "exercises" && allExercises.length) filterExercises();
@@ -810,6 +818,7 @@ window.generatePlanLink = async () => {
   try {
     const planRef = await addDoc(collection(db, "plans"), {
       patientName,
+      ...(planPatient ? { patientId: planPatient.id } : {}),
       exercises: selectedForPlan.map(ex => ({
         id: ex.id,
         customSets: ex.customSets || ex.sets || "",
@@ -832,6 +841,7 @@ async function savePlanEdits(patientName) {
   try {
     await updateDoc(doc(db, "plans", planId), {
       patientName,
+      patientId: planPatient ? planPatient.id : null,
       exercises: selectedForPlan.map(ex => ({
         id: ex.id,
         customSets: ex.customSets || ex.sets || "",
@@ -851,6 +861,72 @@ window.copyPlanLink = () => {
   el("plan-link-input").blur();
   alert("Link copiado!");
 };
+
+// ─── PACIENTES (cadastro único, o mesmo do MQ e dos módulos) ──────────────
+let _pacMod = null;
+async function pacientesMod() {
+  if (!_pacMod) _pacMod = await import("/fp-pacientes.js");
+  return _pacMod;
+}
+async function pacientesApi() {
+  if (!currentUser) await authReady;
+  return (await pacientesMod()).pacientesApi(db, currentUser.uid);
+}
+async function abrirPacientes(opts) {
+  const [m, api] = await Promise.all([pacientesMod(), pacientesApi()]);
+  return m.abrirPainel({ api, ...opts });
+}
+
+window.openPatients = () => abrirPacientes({ modo: "gerenciar" })
+  .catch((e) => { console.error(e); alert("Não foi possível abrir os pacientes. Verifique a internet."); });
+
+function setPlanPatient(p) {
+  planPatient = p ? { id: p.id, name: p.name } : null;
+  renderPlanPatientLink();
+}
+function renderPlanPatientLink() {
+  const box = el("plan-patient-link");
+  if (!box) return;
+  box.innerHTML = planPatient
+    ? `<div style="display:flex;align-items:center;gap:8px;background:var(--accent-soft);border:1px solid rgba(249,115,22,0.3);border-radius:8px;padding:6px 10px;font-size:12px;">
+         <span style="flex:1;">👤 Ligado ao cadastro: <strong>${esc(planPatient.name)}</strong></span>
+         <button onclick="clearPlanPatient()" title="Desligar do cadastro" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;">✕</button></div>`
+    : `<button class="btn btn-secondary btn-sm" onclick="choosePlanPatient()" style="font-size:12px;">👥 Escolher do cadastro de pacientes</button>
+       <span style="font-size:11px;color:var(--text-muted);margin-left:4px;">ou só digite o nome</span>`;
+}
+window.clearPlanPatient = () => setPlanPatient(null);
+window.choosePlanPatient = () => abrirPacientes({
+  modo: "escolher",
+  onEscolher: (p) => { setPlanPatient(p); el("plan-patient-name").value = p.name; }
+}).catch((e) => { console.error(e); alert("Não foi possível abrir os pacientes. Verifique a internet."); });
+
+// Planos antigos (feitos só com o nome): liga a um paciente do cadastro.
+window.linkPlanToPatient = (planId) => abrirPacientes({
+  modo: "escolher",
+  titulo: "Vincular plano a um paciente",
+  onEscolher: async (p) => {
+    try {
+      await updateDoc(doc(db, "plans", planId), { patientId: p.id });
+      loadPlansPage();
+    } catch (e) { alert("Erro ao vincular: " + e.message); }
+  }
+}).catch((e) => { console.error(e); alert("Não foi possível abrir os pacientes. Verifique a internet."); });
+
+// Link "Novo plano para Fulano" (vem da linha do tempo): /?novoPlano=<id do paciente>
+const _novoPlanoPara = new URLSearchParams(window.location.search).get("novoPlano");
+if (_novoPlanoPara && !_patientPlanId) {
+  history.replaceState(null, "", window.location.pathname);
+  userReady.then(async () => {
+    if (!currentUserData || currentUserData.status === "pending" || currentUserData.status === "rejected") return;
+    await enterApp();
+    navigateTo("exercises");
+    try {
+      const p = await (await pacientesApi()).obter(_novoPlanoPara);
+      if (p) { setPlanPatient(p); el("plan-patient-name").value = p.name; }
+    } catch (e) { console.error(e); }
+    openPlanPanel();
+  });
+}
 
 // ─── PLANS PAGE ───────────────────────────────────────────────────────────
 async function loadPlansPage() {
@@ -872,7 +948,9 @@ async function loadPlansPage() {
       const id = sid(d.id);
       return `
         <tr>
-          <td><strong>${esc(p.patientName)}</strong></td>
+          <td><strong>${esc(p.patientName)}</strong><div style="margin-top:4px;">${p.patientId
+            ? `<a href="/pacientes/app.html#${encodeURIComponent(p.patientId)}" style="font-size:11px;color:var(--accent);text-decoration:none;">👤 Linha do tempo</a>`
+            : `<button onclick="linkPlanToPatient('${id}')" title="Vincular a um paciente do cadastro" style="background:none;border:none;padding:0;cursor:pointer;font-size:11px;color:var(--text-muted);text-decoration:underline;text-underline-offset:2px;white-space:nowrap;">🔗 Vincular paciente</button>`}</div></td>
           <td>${count} exercício(s)</td>
           <td>${formatDate(p.createdAt)}</td>
           <td><button class="btn btn-secondary btn-sm" onclick="copyLink('${id}')">📋 Copiar</button></td>
@@ -895,6 +973,10 @@ window.editPlan = async (planId) => {
   const plan = planDoc.data();
 
   el("plan-patient-name").value = plan.patientName || "";
+  setPlanPatient(plan.patientId ? { id: plan.patientId, name: plan.patientName || "" } : null);
+  if (plan.patientId) pacientesApi().then((api) => api.obter(plan.patientId)).then((pac) => {
+    if (pac && planPatient?.id === pac.id) setPlanPatient({ id: pac.id, name: pac.name });
+  }).catch(() => {});
 
   // Suporte a formato novo (exercises[]) e antigo (exerciseIds[])
   if (plan.exercises && plan.exercises.length) {

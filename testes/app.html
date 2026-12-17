@@ -27,6 +27,8 @@ button,input,select,textarea{font:inherit; color:inherit}
 .brand{display:flex; flex-direction:column; gap:3px}
 .brand-row{display:flex; align-items:center; gap:6px}
 .brand-row img{width:24px; height:24px}
+.pac-pick{display:inline-block;margin-top:6px;background:none;border:0;padding:2px 0;color:var(--fp-accent);font-size:13px;cursor:pointer;font-weight:600}
+@media print{.pac-pick,[data-pacientes]{display:none!important}}
 .back{background:none; border:0; padding:8px 0; margin-top:10px; color:var(--fp-text-muted); cursor:pointer; font-weight:500}
 .back:hover{color:var(--fp-text)}
 [hidden]{display:none !important}
@@ -169,7 +171,10 @@ button,input,select,textarea{font:inherit; color:inherit}
       </div>
       <div class="fp-module-name">Testes Funcionais</div>
     </div>
-    <a class="fp-back" href="/">← Voltar</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="fp-back" type="button" data-pacientes>👥 Pacientes</button>
+      <a class="fp-back" href="/">← Voltar</a>
+    </div>
   </div>
 </header>
 
@@ -343,12 +348,13 @@ function hopResHtml(h){
 function pacienteCard(){
   const p = state.paciente;
   return `<div class="fields">
-    <div class="field"><label for="pId">Paciente (iniciais)</label><input id="pId" maxlength="12" data-p="paciente.id" value="${esc(p.id)}" placeholder="Ex.: M.S."></div>
+    <div class="field"><label for="pId">Paciente (iniciais)</label><input id="pId" maxlength="12" data-p="paciente.id" value="${esc(p.id)}" placeholder="Ex.: M.S.">
+      <button type="button" class="pac-pick" data-pac-escolher>👥 Escolher do cadastro</button></div>
     <div class="field"><label for="pLado">Membro acometido</label>
       <select id="pLado" data-p="paciente.lado">${["Direito", "Esquerdo"].map((l) => `<option ${p.lado === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="field full"><label for="pCtx">Contexto (opcional)</label><input id="pCtx" maxlength="80" data-p="paciente.contexto" value="${esc(p.contexto)}" placeholder="Ex.: Reconstrução do LCA — 8 meses PO, futebol"></div>
   </div>
-  <p class="hint">Use só as iniciais. Os dados ficam neste aparelho e não são enviados.</p>`;
+  <p class="hint">Use só as iniciais (ou escolha do cadastro de pacientes, que preenche as iniciais). Os resultados ficam neste aparelho e não são enviados.</p>`;
 }
 
 /* =========================================================
@@ -547,6 +553,16 @@ app.addEventListener("input", (e) => {
 });
 app.addEventListener("change", (e) => {
   if (e.target.dataset.p === "paciente.lado") render(); // atualiza rótulos D/E
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-pacientes]")) { window.FPPacientes ? FPPacientes.abrir({ modo: "gerenciar" }) : alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  if (!e.target.closest("[data-pac-escolher]")) return;
+  if (!window.FPPacientes) { alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => {
+    state.paciente.id = p.iniciais;
+    if (!state.paciente.contexto && p.condition) state.paciente.contexto = p.condition.slice(0, 80);
+    save(); render(); toast(`Paciente: ${p.iniciais}`);
+  } });
 });
 app.addEventListener("click", async (e) => {
   const g = e.target.closest("[data-go]");
