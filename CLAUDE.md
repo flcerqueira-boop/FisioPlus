@@ -188,6 +188,15 @@ Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
 
 ## Pendências anotadas pelo dono (NÃO FAZER AINDA)
 
+- **Miniaturas das fotos dos exercícios** (adiado pelo dono em 17/12/2026,
+  "deixa isso pra depois"). Vale fazer antes de divulgar mais o Fisio+ / ligar
+  a Hotmart, ou se a biblioteca crescer muito. Plano combinado:
+  miniatura ~15 KB no `exercises/{id}` (grade) + foto grande em coleção
+  separada (detalhe e plano do paciente; precisa de regra nova, `get` público).
+  Conversão dos existentes por botão no painel admin, com: download de cópia
+  de segurança antes; copiar → conferir → só então tirar do exercício;
+  retomável; app lendo dos dois lugares durante a troca; testar planos antigos.
+
 - **Tela do admin nos Exercícios** (17/12/2026): hoje, logado como admin, o
   módulo de Exercícios mostra informações de administração que já existem no
   painel admin (link "DESENVOLVIDO POR…" no rodapé do hub). Deixar a tela do
