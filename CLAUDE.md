@@ -1,0 +1,181 @@
+# Fisio+ — memória do projeto
+
+Este arquivo é lido automaticamente pelo Claude Code no início de cada sessão.
+Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo.
+**Atualize-o sempre que uma decisão nova for tomada.**
+
+## Sobre o produto
+
+- **Fisio+ by OrtoFlix** é um PWA de ferramentas clínicas para fisioterapeutas,
+  publicado em https://fisiomais.ortoflix.com.
+- O dono é o **Prof. Felipe Cerqueira**: fisioterapeuta ortopédico e esportivo,
+  professor universitário e criador da **OrtoFlix**, um streaming de fisioterapia
+  ortopédica vendido por assinatura na Hotmart.
+- O Fisio+ é um **benefício para estimular a assinatura**. O assinante terá
+  acesso à OrtoFlix e ao Fisio+ pelo mesmo valor. Hoje o acesso é **gratuito,
+  com aprovação automática**, como atrativo para conhecerem o app.
+- Toda a comunicação com o dono é em **português do Brasil**, em linguagem clara,
+  sem jargão técnico desnecessário.
+
+## Regras de trabalho (combinadas com o dono)
+
+- **Sem custos.** Nada de serviços pagos. O Firebase fica no plano gratuito
+  (Spark): 50 mil leituras, 20 mil gravações e 20 mil exclusões por dia, e
+  1 GiB de armazenamento.
+- Quando o dono disser **"não faça ainda"**, só discuta e proponha. Não altere
+  código.
+- **Peça autorização antes de publicar** (enviar para o `main`). O fluxo é:
+  1. trabalhar num branch `claude/<assunto>`;
+  2. testar;
+  3. mostrar o resultado ao dono;
+  4. com o "pode", fazer fast-forward do branch para o `main`;
+  5. acompanhar o GitHub Pages em
+     `gh api repos/flcerqueira-boop/FisioPlus/actions/runs`.
+- **Regras do Firestore são publicadas pelo dono**, à mão, no Console do
+  Firebase. Ele cola o arquivo `firestore.rules` inteiro.
+  - Se uma mudança precisar de regra nova, o código só vai ao ar **depois** que
+    o dono confirmar que publicou a regra.
+  - O dono nem sempre está no computador para isso.
+- Nunca colocar e-mail ou dados pessoais do dono em serviços externos.
+
+## Decisões de produto
+
+### Pacientes (cadastro único — "caminho do meio")
+
+- O Fisio+ é um **conjunto de ferramentas com um cadastro único de pacientes**.
+  Não é um prontuário completo.
+- A coleção `patients` do Firestore é **a mesma do MQ**. Os pacientes do MQ são
+  a base do cadastro: **sem migração, nada apagado**.
+- A aba "Pacientes" é **igual em todos os módulos**. Usa o componente
+  compartilhado `fp-pacientes.js`.
+- **NÃO existe botão "compartilhar com todos os módulos"**: o cadastro já é
+  compartilhado por definição.
+- **O uso rápido continua**: dá para criar um plano só digitando o nome, sem
+  cadastrar o paciente.
+- O cadastro tem **filtros** (Ativos / Arquivados / Todos) e **arquivamento**.
+  Arquivar só esconde da lista; nada é apagado.
+- Existe uma **linha do tempo central** por paciente, em `/pacientes/app.html`.
+- Planos antigos ganham o botão **"Vincular paciente"**. A linha do tempo também
+  sugere os planos com nome parecido.
+- **LGPD:** o link de questionário do MQ abre `patients/{id}` sem login
+  (`allow get: if true`). Por isso o cadastro guarda **só identificação
+  simples**: nome, idade, sexo e condição. Nada de telefone, endereço ou
+  evolução clínica no documento do paciente.
+
+### Meu perfil (identidade do profissional)
+
+- Campos: nome, CREFITO, especialidade, clínica, logo e contatos (endereço,
+  WhatsApp, e-mail, Instagram, site). Cada contato tem uma chave para aparecer
+  ou não.
+- A logo sai nos relatórios. A logo e o botão de WhatsApp aparecem na página do
+  plano do paciente.
+- **Sem imagem de assinatura**: há apenas uma linha para assinar à mão no
+  relatório impresso.
+- O perfil público fica em `profiles/{uid}` (só o que foi marcado). O perfil
+  completo fica em `users/{uid}.profile`.
+
+### Visual
+
+- Todos os módulos seguem o **tema escuro com laranja** do app principal.
+  - Fundo `#0d1117`, superfícies `#161b22` e `#1e2530`, borda `#30363d`.
+  - Destaque `#f97316`.
+- Os tokens comuns ficam em `fisioplus.css` (variáveis `--fp-*`).
+
+### Critérios clínicos já adotados (módulo Testes Funcionais)
+
+- **Hop tests:**
+  - LSI ≥ 90% atende (Grindem 2016).
+  - LSI entre 85% e 89% é **"Não atende"**, não "atenção".
+  - LSI < 85% é anormal (Noyes 1991).
+  - No teste de tempo (6 m cronometrado), o LSI é invertido.
+- **Y-Balance:**
+  - Melhor de 3 tentativas, normalizado pelo comprimento do membro, com escore
+    composto (Plisky 2006).
+  - Falha: assimetria anterior ≥ 4 cm ou composto < 94%.
+  - Assimetria ≥ 4 cm na posteromedial ou posterolateral gera só "alerta".
+- Testes e Marcha Lab usam **só as iniciais** do paciente. Hoje os dados ficam
+  no aparelho (localStorage).
+
+## Roteiro (nesta ordem)
+
+1. ✅ Desempenho: abertura instantânea do hub e dos módulos.
+2. ✅ Cadastro único de pacientes, com linha do tempo e vínculo de planos
+   (publicado em 17/12/2026).
+3. ⏳ **Testes Funcionais (e Marcha Lab) salvos na nuvem, ligados ao paciente.**
+   - Entram na linha do tempo e permitem comparar avaliações (ex.: LSI aos 6 e
+     aos 9 meses).
+   - **Precisa de regra nova no Firestore**: o dono publica antes.
+4. ⏳ **Módulo de Dinamometria** (ainda não começou).
+   - Vai usar o cadastro de pacientes, com histórico na nuvem.
+   - **Pendente do dono:** qual dinamômetro ele usa (mão tipo
+     Lafayette/microFET, tração tipo Kforce, isocinético…) e por quais
+     articulações e movimentos começar.
+   - Dúvida já respondida: é módulo próprio ou parte dos Testes Funcionais?
+     Ainda decidir com o dono.
+5. ⏳ **MQ (questionários):** conseguir o código-fonte original ou reconstruir.
+   - O `mq/app.js` é um bundle React minificado. O repositório `FisioQ` tem a
+     mesma versão minificada, não o código original.
+   - Hoje o MQ ainda mostra os pacientes arquivados.
+6. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
+   Só quando todo o sistema estiver "redondo".
+
+Ideias sugeridas, ainda não aprovadas:
+- enviar o plano pelo WhatsApp com um toque;
+- plano do paciente em PDF com a logo;
+- números de uso no painel admin.
+
+## Arquitetura (resumo técnico)
+
+- Site estático no **GitHub Pages**: repositório `flcerqueira-boop/FisioPlus`,
+  branch `main`, domínio no `CNAME`.
+- **Firebase**, projeto `fisioplus-cd92b`:
+  - Auth só por e-mail e senha;
+  - Firestore com regras em `firestore.rules`.
+- Os arquivos do Firebase JS SDK **10.12.0** (modular) vêm de www.gstatic.com.
+  - O app principal e os módulos usam os mesmos arquivos (cache compartilhado).
+  - Use **sempre `initializeAuth` sem `popupRedirectResolver`**. O `getAuth`
+    padrão carrega scripts e um iframe do Google a cada página no celular, e
+    deixava o app lento.
+
+Arquivos principais:
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` + `app.js` | Hub, login, módulo Exercícios Domiciliares (planos), Meu perfil, admin, página do plano do paciente (`/?plan=<id>`) |
+| `fisioplus-perfil.js` | `FPPerfil` (cabeçalho/rodapé dos relatórios, cartão do profissional) e `FPSessao` (sessão em cache no `localStorage` `fp_sessao_v1`, para abrir o hub e os módulos na hora) |
+| `fp-modulo-auth.js` | Login compartilhado dos módulos. Dispara os eventos `fp-auth` e `fp-perfil`, exporta `db` e `usuarioPronto`, e expõe `window.FPPacientes.abrir()` |
+| `fp-pacientes.js` | Cadastro único: `pacientesApi(db, uid)`, `abrirPainel()`, `montarPainel()`, `iniciais()`, `nomeCombina()` |
+| `pacientes/app.html` | Página central de pacientes com a linha do tempo |
+| `testes/app.html` | Testes Funcionais (hop tests e Y-Balance) |
+| `marchalab/app.html` | Marcha Lab |
+| `mq/app.html` + `mq/app.js` | MQ (questionários). Bundle minificado; o portão de login fica no `app.html` |
+| `painel.html` | Painel admin (analytics dos cards do hub) |
+| `service-worker.js` | Cache do app (`CACHE_VERSION`, **aumente a cada publicação que mude arquivos do app**); SDK do Firebase e fontes em cache permanente (`fisioplus-cdn-v1`) |
+
+Formato do paciente (compatível com o MQ):
+
+```
+patients/{id}: { name, age (número), gender "F"|"M", condition, profId,
+                 evals: [{date "dd/mm/aaaa", q, score}], createdAt (ISO),
+                 archived, updatedAt }
+```
+
+O plano liga ao paciente pelo campo opcional `plans/{id}.patientId`.
+
+## Como testar (no ambiente do Claude Code)
+
+- O www.gstatic.com é bloqueado no sandbox. Nos testes com Playwright, as URLs
+  do SDK são redirecionadas para o pacote npm `firebase` local.
+- Use os emuladores do Firebase: Firestore na porta 8080 e Auth na 9099.
+  - Comando: `npx firebase emulators:exec --only firestore,auth --project
+    fisioplus-cd92b "node <teste>.mjs"`.
+  - Rode com o `firestore.rules` do repositório.
+- O Playwright vem pré-instalado. Carregue com
+  `createRequire(...)("/opt/node-tools/node_modules/playwright/index.js")`.
+- Antes de publicar, cubra com testes:
+  - regras;
+  - fluxo completo do app (cadastro, planos, perfil, admin);
+  - sessão em cache;
+  - Testes Funcionais;
+  - cadastro de pacientes.
+- **Sempre** inclua uma verificação de "sem erros de JavaScript".
