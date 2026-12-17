@@ -105,7 +105,9 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
    - Entram na linha do tempo e permitem comparar avaliações (ex.: LSI aos 6 e
      aos 9 meses).
    - **Precisa de regra nova no Firestore**: o dono publica antes.
-4. ⏳ **Módulo de Dinamometria** (ainda não começou).
+4. ⏸️ **Módulo de Dinamometria — EM ESPERA** por decisão do dono (17/12/2026):
+   "vamos segurar o dinamômetro e fazer tudo que está ao nosso alcance com o
+   que a gente tem hoje".
    - Vai usar o cadastro de pacientes, com histórico na nuvem.
    - **Pendente do dono:** qual dinamômetro ele usa (mão tipo
      Lafayette/microFET, tração tipo Kforce, isocinético…) e por quais
@@ -119,10 +121,16 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
 6. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 
-Ideias sugeridas, ainda não aprovadas:
-- enviar o plano pelo WhatsApp com um toque;
-- plano do paciente em PDF com a logo;
-- números de uso no painel admin.
+Pacote aprovado em 17/12/2026 (fazer nesta ordem, mostrando cada item ao
+dono antes de publicar):
+1. enviar o plano pelo WhatsApp com um toque (sem guardar telefone);
+2. plano do paciente em PDF/impressão com a logo e os contatos;
+3. preparar os Testes Funcionais na nuvem (item 3 do roteiro), aguardando o
+   dono publicar a regra;
+4. página de Privacidade e Termos de uso (LGPD);
+5. exportar meus dados (planilha com pacientes e planos);
+6. números de uso no painel admin.
+Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
 
 ## Arquitetura (resumo técnico)
 

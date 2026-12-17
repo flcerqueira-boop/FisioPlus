@@ -118,6 +118,11 @@ function dataBr(s) { // "dd/mm/aaaa" → Date
 }
 const fmt = (d) => d ? d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }) : "sem data";
 const linkPlano = (id) => `${location.origin}/?plan=${encodeURIComponent(id)}`;
+function meuNome() {
+  const s = window.FPSessao && FPSessao.get();
+  return (s && s.uid === uid && (s.data.profile?.displayName || s.data.name)) || "";
+}
+const whats = (id, nome) => FPPerfil.shareWhatsUrl(FPPerfil.planMessage(nome, linkPlano(id), meuNome()));
 const nEx = (p) => (p.exercises || p.exerciseIds || []).length;
 
 async function vincular(planoId, paciente) {
@@ -134,7 +139,7 @@ async function renderLinhaDoTempo(p, el) {
 
   const itens = [];
   lista.filter((x) => x.patientId === p.id).forEach((x) => itens.push({
-    tipo: "plano", data: dataPlano(x), id: x.id,
+    tipo: "plano", data: dataPlano(x), id: x.id, nome: x.patientName || p.name,
     t: "📋 Plano de exercícios domiciliares",
     s: `${nEx(x)} exercício(s)${x.patientName && x.patientName !== p.name ? ` · enviado como “${esc(x.patientName)}”` : ""}`
   }));
@@ -159,7 +164,9 @@ async function renderLinhaDoTempo(p, el) {
         <div class="tl-t">${i.t}</div>
         <div class="tl-s">${i.s}</div>
         ${i.tipo === "plano" ? `<div class="tl-a">
+          <a class="fpp-btn sm" style="background:#25D366" href="${esc(whats(i.id, i.nome))}" target="_blank" rel="noopener">WhatsApp</a>
           <button class="fpp-btn sec sm" data-copiar="${esc(i.id)}">Copiar link</button>
+          <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}&amp;imprimir=1" target="_blank" rel="noopener">PDF</a>
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}" target="_blank" rel="noopener">Abrir</a>
           <button class="fpp-btn sec sm" data-desv="${esc(i.id)}">Desvincular</button></div>`
         : `<div class="tl-a"><a class="fpp-btn sec sm" href="/mq/app.html">Abrir no MQ</a></div>`}

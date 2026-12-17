@@ -101,6 +101,17 @@
     </div>`;
   }
 
+  /* ─── Enviar o plano pelo WhatsApp (o profissional escolhe o contato) ── */
+  // Não guarda telefone: abre o WhatsApp com a mensagem pronta.
+  function planMessage(patientName, link, profName) {
+    const first = String(patientName || "").trim().split(/\s+/)[0] || "";
+    return `Olá${first ? ", " + first : ""}! 👋\n\nSeu plano de exercícios domiciliares está pronto. É só abrir o link:\n${link}\n\nToque em cada exercício para ver a foto e como fazer. Qualquer dúvida, me chame.` +
+      (profName ? `\n\n${profName}` : "");
+  }
+  function shareWhatsUrl(text) {
+    return "https://wa.me/?text=" + encodeURIComponent(text);
+  }
+
   /* ─── Cartão do profissional na página do paciente ───────────────────── */
   function patientCardHtml(p, patientName) {
     if (!hasAny(p)) return "";
@@ -185,7 +196,7 @@
 
   injectCss();
   window.FPPerfil = { esc, safeLogo, waNumber, waLink, phoneLabel, instaHandle, siteUrl, emailOk, contacts, hasAny,
-    headerHtml, footerHtml, patientCardHtml, loadCompat, remember, cached };
+    headerHtml, footerHtml, patientCardHtml, loadCompat, remember, cached, planMessage, shareWhatsUrl };
 })();
 
 /* ─── Sessão em cache (abre o hub e os módulos na hora) ──────────────────

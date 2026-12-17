@@ -7,7 +7,8 @@ import {
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, getDoc, getDocs, setDoc, addDoc, getCountFromServer,
-  updateDoc, deleteDoc, query, where, orderBy, serverTimestamp
+  updateDoc, deleteDoc, query, where, orderBy, serverTimestamp,
+  terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────
@@ -79,6 +80,7 @@ let currentDetailExercise = null;
 let editingPlanId = null; // plano em edição (null = criando um novo)
 let planPatient = null;   // paciente do cadastro ligado ao plano em montagem: { id, name }
 let usersById = {};       // cache da lista de usuários (admin)
+let plansCache = {};      // planos da página Planos (id → dados)
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────
 function show(id) { document.getElementById(id)?.classList.remove("hidden"); }
@@ -461,9 +463,17 @@ window.doRegister = async () => {
 // ─── LOGOUT ───────────────────────────────────────────────────────────────
 window.doLogout = async () => {
   window.FPSessao?.clear();
+  try { localStorage.removeItem("fp_perfil_publico_v1"); } catch (_) {}
   await signOut(auth);
   selectedForPlan = [];
   favorites.clear();
+  // Apaga do aparelho a cópia offline do banco (pacientes, planos…), para
+  // ninguém ver esses dados num aparelho compartilhado depois de sair.
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch (e) { console.warn("Não foi possível limpar o cache offline:", e); }
+  window.location.replace("/");
 };
 
 // ─── NAVIGATION ──────────────────────────────────────────────────────────
@@ -832,6 +842,7 @@ window.generatePlanLink = async () => {
     });
     const link = `${window.location.origin}${window.location.pathname}?plan=${planRef.id}`;
     el("plan-link-input").value = link;
+    el("plan-whats-btn").href = FPPerfil.shareWhatsUrl(FPPerfil.planMessage(patientName, link, myDisplayName()));
     show("plan-link-result");
   } catch (e) { alert("Erro ao gerar link: " + e.message); }
 };
@@ -860,6 +871,76 @@ window.copyPlanLink = () => {
   navigator.clipboard.writeText(el("plan-link-input").value);
   el("plan-link-input").blur();
   alert("Link copiado!");
+};
+
+// ─── EXPORTAR MEUS DADOS (LGPD: acesso e portabilidade) ───────────────────
+function csvCell(v) {
+  let t = String(v ?? "");
+  if (/^[=+\-@]/.test(t)) t = "'" + t; // evita fórmulas ao abrir no Excel
+  return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+function toCsv(header, rows) {
+  // ";" e BOM: o Excel em português abre com acentos e colunas certas.
+  return "\ufeff" + [header, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n");
+}
+function downloadFile(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const isoDate = (ts) => { const d = ts?.toDate ? ts.toDate() : ts ? new Date(ts) : null; return d && !isNaN(d) ? d.toLocaleDateString("pt-BR") : ""; };
+
+window.exportMyData = async (tipo) => {
+  const msg = el("pf-export-msg");
+  msg.textContent = "Preparando…";
+  try {
+    if (!currentUser) await authReady;
+    const uid = currentUser.uid;
+    const hoje = new Date().toISOString().slice(0, 10);
+    const [pacientes, planosSnap] = await Promise.all([
+      (await pacientesApi()).listar(true),
+      getDocs(query(collection(db, "plans"), where("createdBy", "==", uid), orderBy("createdAt", "desc")))
+    ]);
+    const planos = planosSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const nomePac = Object.fromEntries(pacientes.map((p) => [p.id, p.name]));
+    if (!allExercises.length) await loadExercisesFromDB();
+    const nomeEx = Object.fromEntries(allExercises.map((e) => [e.id, e.name]));
+    const itens = (p) => (p.exercises && p.exercises.length ? p.exercises : (p.exerciseIds || []).map((id) => ({ id })));
+
+    if (tipo === "pacientes") {
+      const rows = pacientes.map((p) => [
+        p.name, p.age || "", p.gender === "M" ? "Masculino" : p.gender === "F" ? "Feminino" : "", p.condition || "",
+        p.archived ? "Arquivado" : "Ativo", isoDate(p.createdAt),
+        planos.filter((x) => x.patientId === p.id).length,
+        (p.evals || []).map((e) => `${e.date || ""} ${e.q || ""}: ${e.score || ""}`.trim()).join(" | ")
+      ]);
+      downloadFile(`fisioplus-pacientes-${hoje}.csv`, toCsv(["Nome", "Idade", "Sexo", "Condição", "Situação", "Cadastrado em", "Planos vinculados", "Questionários (data, nome: escore)"], rows), "text/csv;charset=utf-8");
+      msg.textContent = `${pacientes.length} paciente(s) exportado(s).`;
+    } else if (tipo === "planos") {
+      const rows = planos.map((p) => [
+        p.patientName || "", p.patientId ? (nomePac[p.patientId] || "") : "", isoDate(p.createdAt), itens(p).length,
+        itens(p).map((e) => [nomeEx[e.id] || "(exercício removido)", e.customSets, e.customFrequency].filter(Boolean).join(" — ")).join(" | "),
+        planLink(p.id)
+      ]);
+      downloadFile(`fisioplus-planos-${hoje}.csv`, toCsv(["Paciente (nome no plano)", "Paciente do cadastro", "Criado em", "Nº de exercícios", "Exercícios (séries — frequência)", "Link"], rows), "text/csv;charset=utf-8");
+      msg.textContent = `${planos.length} plano(s) exportado(s).`;
+    } else {
+      const limpo = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v && typeof v.toDate === "function" ? v.toDate().toISOString() : v)));
+      const dados = {
+        exportadoEm: new Date().toISOString(),
+        conta: limpo({ name: currentUserData?.name, email: currentUser.email, tipo: currentUserData?.tipo, crefito: currentUserData?.crefito, profile: currentUserData?.profile || null }),
+        pacientes: limpo(pacientes),
+        planos: limpo(planos.map((p) => ({ ...p, link: planLink(p.id), exerciciosNomes: itens(p).map((e) => nomeEx[e.id] || null) })))
+      };
+      downloadFile(`fisioplus-copia-${hoje}.json`, JSON.stringify(dados, null, 2), "application/json");
+      msg.textContent = `Cópia completa: ${pacientes.length} paciente(s) e ${planos.length} plano(s).`;
+    }
+  } catch (e) {
+    console.error(e);
+    msg.textContent = "Não foi possível exportar. Verifique a internet e tente de novo.";
+  }
 };
 
 // ─── PACIENTES (cadastro único, o mesmo do MQ e dos módulos) ──────────────
@@ -942,6 +1023,8 @@ async function loadPlansPage() {
       tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Nenhum plano criado ainda.</td></tr>`;
       return;
     }
+    plansCache = {};
+    snap.docs.forEach((d) => { plansCache[d.id] = d.data(); });
     tbody.innerHTML = snap.docs.map(d => {
       const p = d.data();
       const count = (p.exercises || p.exerciseIds || []).length;
@@ -953,7 +1036,11 @@ async function loadPlansPage() {
             : `<button onclick="linkPlanToPatient('${id}')" title="Vincular a um paciente do cadastro" style="background:none;border:none;padding:0;cursor:pointer;font-size:11px;color:var(--text-muted);text-decoration:underline;text-underline-offset:2px;white-space:nowrap;">🔗 Vincular paciente</button>`}</div></td>
           <td>${count} exercício(s)</td>
           <td>${formatDate(p.createdAt)}</td>
-          <td><button class="btn btn-secondary btn-sm" onclick="copyLink('${id}')">📋 Copiar</button></td>
+          <td><div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="copyLink('${id}')" title="Copiar link">📋 Copiar</button>
+            <button class="btn btn-secondary btn-sm" onclick="sendPlanWhatsApp('${id}')" title="Enviar pelo WhatsApp" style="color:#3fb950;">🟢 WhatsApp</button>
+            <button class="btn btn-secondary btn-sm" onclick="printPlan('${id}')" title="Imprimir ou salvar em PDF">🖨️ PDF</button>
+          </div></td>
           <td>
             <div style="display:flex;gap:8px;">
               <button class="btn btn-secondary btn-sm" onclick="editPlan('${id}')">✏️</button>
@@ -999,6 +1086,24 @@ window.editPlan = async (planId) => {
   renderPlanPanel();
   planActionButton().textContent = "💾 Salvar Alterações";
   navigateTo("exercises");
+};
+
+// ─── ENVIAR PELO WHATSAPP / IMPRIMIR ──────────────────────────────────────
+function planLink(planId) {
+  return `${window.location.origin}/?plan=${sid(planId)}`;
+}
+function myDisplayName() {
+  return currentUserData?.profile?.displayName || currentUserData?.name || "";
+}
+function planWhatsUrl(planId, patientName) {
+  return FPPerfil.shareWhatsUrl(FPPerfil.planMessage(patientName, planLink(planId), myDisplayName()));
+}
+window.sendPlanWhatsApp = (planId) => {
+  const nome = plansCache[planId]?.patientName || "";
+  window.open(planWhatsUrl(planId, nome), "_blank", "noopener");
+};
+window.printPlan = (planId) => {
+  window.open(`${planLink(planId)}&imprimir=1`, "_blank", "noopener");
 };
 
 window.copyLink = (planId) => {
@@ -1531,6 +1636,7 @@ async function showPatientView(planId) {
     return;
   }
   const plan = planDoc.data();
+  _patientPlanName = plan.patientName || "";
   el("patient-plan-title").textContent = `Plano de Exercícios — ${plan.patientName}`;
   el("patient-plan-subtitle").textContent = `Prescrito por ${plan.createdByName || "seu fisioterapeuta"} • ${formatDate(plan.createdAt)}`;
   // Cartão com logo e contatos do profissional (perfil público), se houver.
@@ -1538,6 +1644,7 @@ async function showPatientView(planId) {
     getDoc(doc(db, "profiles", sid(plan.createdBy))).then((pd) => {
       if (!pd.exists()) return;
       const pr = pd.data();
+      _patientPro = pr;
       el("patient-pro-card").innerHTML = FPPerfil.patientCardHtml(pr, plan.patientName);
       if (pr.displayName) el("patient-plan-subtitle").textContent = `Prescrito por ${pr.displayName} • ${formatDate(plan.createdAt)}`;
     }).catch(() => {});
@@ -1588,7 +1695,29 @@ async function showPatientView(planId) {
         </div>` : ""}
       </div>
     </div>`).join("");
+  // Aberto pelo botão "PDF" do profissional (/?plan=...&imprimir=1)
+  if (new URLSearchParams(window.location.search).get("imprimir") === "1") {
+    history.replaceState(null, "", `${window.location.pathname}?plan=${sid(planId)}`);
+    setTimeout(() => printPatientPlan(), 600); // dá tempo de chegar a logo do perfil
+  }
 }
+
+let _patientPro = null, _patientPlanName = "";
+// Imprime (ou salva em PDF) o plano com todos os exercícios abertos,
+// a logo e os contatos do profissional.
+window.printPatientPlan = async () => {
+  const pr = _patientPro;
+  el("patient-print-head").innerHTML = pr && window.FPPerfil ? FPPerfil.headerHtml(pr) : "";
+  el("patient-print-foot").innerHTML = (pr && window.FPPerfil ? FPPerfil.footerHtml(pr) : "") +
+    `<div class="print-date">Fisio+ by OrtoFlix · impresso em ${new Date().toLocaleDateString("pt-BR")}</div>`;
+  // Imagens com loading="lazy" não aparecem na impressão se ainda não carregaram.
+  const imgs = [...document.querySelectorAll("#patient-exercises-list img")];
+  imgs.forEach((i) => { i.loading = "eager"; });
+  await Promise.all(imgs.map((i) => i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; setTimeout(ok, 4000); })));
+  // Só a página do plano vai para o papel (esconde painéis fixos do app).
+  document.body.classList.add("printing-plan");
+  window.print();
+};
 
 window.togglePatientExercise = (id) => {
   const body = el(id);

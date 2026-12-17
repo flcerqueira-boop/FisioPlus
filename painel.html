@@ -69,6 +69,15 @@
           <div class="card"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Rejeitados</div><div id="stat-rejected" class="syne" style="font-size:28px;font-weight:800;margin-top:4px;color:#f85149;">–</div></div>
         </div>
 
+        <!-- Uso do Fisio+ -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="syne" style="font-weight:700;font-size:13px;margin-bottom:4px;">📈 Uso do Fisio+</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Números para acompanhar o valor do app (contagens feitas no servidor).</div>
+          <div id="uso-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;">
+            <div class="spinner" style="margin:10px auto;"></div>
+          </div>
+        </div>
+
         <!-- Campanha Promocional -->
         <div class="card" style="margin-bottom:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
@@ -137,10 +146,12 @@
     </div>
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-      import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+      import {
+        initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged
+      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
       import {
         getFirestore, collection, doc, getDoc, getDocs, updateDoc, setDoc,
-        query, where, orderBy, serverTimestamp
+        query, where, orderBy, serverTimestamp, getCountFromServer, Timestamp
       } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
       // MESMA config e MESMO nome (padrão) que o index.html principal —
@@ -161,7 +172,10 @@
       const sid = (v) => String(v ?? "").replace(/[^A-Za-z0-9_-]/g, "");
 
       const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
+      // Sem o login com Google (popup/redirect), que deixava o carregamento lento.
+      const auth = initializeAuth(app, {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+      });
       const db = getFirestore(app);
 
       let allUsers = [];
@@ -188,12 +202,46 @@
           if (ehAdmin) {
             document.getElementById('panel').classList.remove('hidden');
             carregarUsuarios();
+            carregarUso();
             carregarAnalytics();
             carregarPromo();
           } else {
             document.getElementById('no-admin-screen').classList.remove('hidden');
           }
         });
+      }
+
+      // ─── USO DO FISIO+ ───────────────────────────────────────────────────
+      async function carregarUso() {
+        const grid = document.getElementById("uso-grid");
+        const dias = (n) => new Date(Date.now() - n * 864e5);
+        const conta = async (q) => { try { return (await getCountFromServer(q)).data().count; } catch (e) { console.warn(e); return null; } };
+        const col = (n) => collection(db, n);
+        const [users30, pacientes, pacientes30, planos, planos7, planos30, quest, quest30, planosRecentes] = await Promise.all([
+          conta(query(col("users"), where("createdAt", ">=", Timestamp.fromDate(dias(30))))),
+          conta(col("patients")),
+          conta(query(col("patients"), where("createdAt", ">=", dias(30).toISOString()))),
+          conta(col("plans")),
+          conta(query(col("plans"), where("createdAt", ">=", Timestamp.fromDate(dias(7))))),
+          conta(query(col("plans"), where("createdAt", ">=", Timestamp.fromDate(dias(30))))),
+          conta(col("evaluations")),
+          conta(query(col("evaluations"), where("createdAt", ">=", dias(30).toISOString()))),
+          // quem criou plano nos últimos 30 dias (lê só os planos do período)
+          getDocs(query(col("plans"), where("createdAt", ">=", Timestamp.fromDate(dias(30))))).catch(() => null)
+        ]);
+        const ativos30 = planosRecentes ? new Set(planosRecentes.docs.map((d) => d.data().createdBy)).size : null;
+        const n = (v) => (v == null ? "–" : v.toLocaleString("pt-BR"));
+        const card = (rot, val, sub) => `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">${rot}</div>
+            <div class="syne" style="font-size:24px;font-weight:800;margin-top:4px;">${n(val)}</div>
+            ${sub ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sub}</div>` : ""}</div>`;
+        grid.innerHTML = [
+          card("Novos cadastros", users30, "últimos 30 dias"),
+          card("Profissionais ativos", ativos30, "criaram plano em 30 dias"),
+          card("Planos enviados", planos30, `7 dias: ${n(planos7)} · total: ${n(planos)}`),
+          card("Pacientes cadastrados", pacientes, `novos em 30 dias: ${n(pacientes30)}`),
+          card("Questionários (MQ)", quest30, `30 dias · total: ${n(quest)}`)
+        ].join("");
       }
 
       // ─── USUÁRIOS ────────────────────────────────────────────────────────
