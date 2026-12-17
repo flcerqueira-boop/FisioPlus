@@ -143,7 +143,12 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
        Pacientes e no MQ. O banco antigo fica intacto;
      - um link `?q=…&pid=<id>` de paciente que ainda não existe no banco novo
        abre no banco antigo (e é copiado depois).
-   - Teste: `mqbanco.mjs` (precisa do Chromium com as flags de Local Network
+   - ✅ **Concluído em 17/12/2026:** o admin trouxe tudo pelo painel (o banco
+     antigo tinha 49 pacientes e 37 questionários; todos estão no Fisio+),
+     `config/mq.migradoTudo = true`, e o dono **fechou o banco antigo**
+     (`allow read, write: if false`). O app não acessa mais o `fisioq-b2c0a`.
+     O código de cópia e de link antigo pode ser removido numa limpeza futura.
+   - Teste: `mqbanco.mjs`, `mqfechar.mjs` (precisa do Chromium com as flags de Local Network
      Access desligadas).
    - O `mq/app.js` é um bundle React minificado. O repositório `FisioQ` tem a
      mesma versão minificada, não o código original.
@@ -161,6 +166,9 @@ dono antes de publicar):
 5. exportar meus dados (planilha com pacientes e planos);
 6. números de uso no painel admin.
 Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
+
+- O pop-up "ESTAMOS EM MANUTENÇÃO!" (campanha promocional no painel) foi
+  ativado de propósito pelo dono.
 
 ## Pendências anotadas pelo dono (NÃO FAZER AINDA)
 
