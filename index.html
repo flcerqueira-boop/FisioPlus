@@ -173,6 +173,9 @@
     .modal-close { background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 20px; padding: 4px; transition: color 0.2s; }
     .modal-close:hover { color: var(--text); }
     .modal-body { padding: 24px; }
+    .pf-contact { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+    .pf-switch { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); padding-bottom: 12px; min-width: 78px; cursor: pointer; }
+    .pf-switch input { width: 18px; height: 18px; accent-color: var(--accent); }
     .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 12px; justify-content: flex-end; }
     .alert { padding: 12px 16px; border-radius: var(--radius); font-size: 14px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
     .alert-danger { background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3); color: #f85149; }
@@ -363,6 +366,8 @@
       <div style="max-width:600px;margin:0 auto;padding:10px 20px 0;text-align:center;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted);">Portal do Fisioterapeuta</div>
       <!-- Links -->
       <div style="max-width:600px;margin:0 auto;padding:10px 20px 16px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;color:var(--text-muted);">
+        <span style="cursor:pointer;color:var(--accent);" onclick="openProfileModal()">Meu perfil</span>
+        <span style="color:var(--text-subtle);">·</span>
         <span style="cursor:pointer;" onclick="openAboutModal()">Sobre</span>
         <span style="color:var(--text-subtle);">·</span>
         <span style="cursor:pointer;" onclick="openInstallModal()">Instalar app</span>
@@ -377,6 +382,13 @@
       <!-- Saudação -->
       <div id="hub-greeting" style="background:var(--accent-soft);border:1px solid rgba(249,115,22,0.2);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--text-muted);margin-bottom:20px;">
         👋 Bem-vindo ao <strong style="color:var(--text);">Fisio+</strong> — seu portal clínico completo.
+      </div>
+
+      <!-- Convite para completar o perfil (some quando preenchido) -->
+      <div id="profile-nudge" class="hidden" onclick="openProfileModal()" style="cursor:pointer;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px dashed var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:20px;">
+        <div style="font-size:22px;">🪪</div>
+        <div style="flex:1;font-size:13px;color:var(--text-muted);line-height:1.5;"><strong style="color:var(--text);">Personalize seus relatórios.</strong> Coloque seu nome, CREFITO, a logo e os contatos da clínica: eles aparecem nos relatórios e no plano que o paciente recebe.</div>
+        <div style="color:var(--accent);font-size:20px;">›</div>
       </div>
 
       <div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--text-subtle);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;">Ferramentas disponíveis</div>
@@ -755,6 +767,91 @@
   </div>
 </div>
 
+<!-- MEU PERFIL MODAL -->
+<div id="profile-modal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <div class="modal-title">🪪 Meu perfil</div>
+      <button class="modal-close" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">Estes dados aparecem no cabeçalho e no rodapé dos relatórios e no plano de exercícios que o paciente recebe. Você escolhe quais contatos aparecem.</p>
+
+      <div class="section-label" style="margin-bottom:10px;">Identificação profissional</div>
+      <div class="form-group">
+        <label class="form-label" for="pf-name">Nome como deve aparecer *</label>
+        <input type="text" id="pf-name" class="form-control" maxlength="80" placeholder="Ex.: Dr. Felipe Cerqueira" oninput="renderProfilePreview()" />
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="pf-crefito">CREFITO</label>
+          <input type="text" id="pf-crefito" class="form-control" maxlength="30" placeholder="Ex.: 12345-F (CREFITO-17)" oninput="renderProfilePreview()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-specialty">Especialidade / título</label>
+          <input type="text" id="pf-specialty" class="form-control" maxlength="80" placeholder="Ex.: Fisioterapia ortopédica e esportiva" oninput="renderProfilePreview()" />
+        </div>
+      </div>
+
+      <div class="section-label" style="margin:18px 0 10px;">Clínica (opcional)</div>
+      <div class="form-group">
+        <label class="form-label" for="pf-clinic">Nome da clínica</label>
+        <input type="text" id="pf-clinic" class="form-control" maxlength="80" placeholder="Ex.: Clínica Movimento" oninput="renderProfilePreview()" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Logomarca</label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div id="pf-logo-box" style="width:120px;height:64px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#888;font-size:11px;">sem logo</div>
+          <input type="file" id="pf-logo-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleLogoFile(event)" />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('pf-logo-input').click()">Escolher imagem</button>
+          <button type="button" id="pf-logo-remove" class="btn btn-secondary btn-sm hidden" onclick="removeLogo()">Remover</button>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">PNG com fundo transparente fica melhor. O app reduz a imagem automaticamente.</div>
+      </div>
+
+      <div class="section-label" style="margin:18px 0 10px;">Contatos — marque o que aparece nos relatórios e para o paciente</div>
+      <div class="pf-contact">
+        <label class="pf-switch"><input type="checkbox" id="pf-show-address" onchange="renderProfilePreview()" /> Mostrar</label>
+        <div class="form-group" style="flex:1;margin:0;"><label class="form-label" for="pf-address">Endereço</label>
+          <input type="text" id="pf-address" class="form-control" maxlength="160" placeholder="Rua, número, bairro — cidade/UF" oninput="renderProfilePreview()" /></div>
+      </div>
+      <div class="pf-contact">
+        <label class="pf-switch"><input type="checkbox" id="pf-show-whatsapp" onchange="renderProfilePreview()" /> Mostrar</label>
+        <div class="form-group" style="flex:1;margin:0;"><label class="form-label" for="pf-whatsapp">WhatsApp (com DDD)</label>
+          <input type="tel" id="pf-whatsapp" class="form-control" maxlength="20" placeholder="(79) 99999-9999" oninput="renderProfilePreview()" /></div>
+      </div>
+      <div class="pf-contact">
+        <label class="pf-switch"><input type="checkbox" id="pf-show-email" onchange="renderProfilePreview()" /> Mostrar</label>
+        <div class="form-group" style="flex:1;margin:0;"><label class="form-label" for="pf-email">E-mail de contato</label>
+          <input type="email" id="pf-email" class="form-control" maxlength="100" placeholder="contato@clinica.com" oninput="renderProfilePreview()" /></div>
+      </div>
+      <div class="pf-contact">
+        <label class="pf-switch"><input type="checkbox" id="pf-show-instagram" onchange="renderProfilePreview()" /> Mostrar</label>
+        <div class="form-group" style="flex:1;margin:0;"><label class="form-label" for="pf-instagram">Instagram</label>
+          <input type="text" id="pf-instagram" class="form-control" maxlength="60" placeholder="@suaclinica" oninput="renderProfilePreview()" /></div>
+      </div>
+      <div class="pf-contact">
+        <label class="pf-switch"><input type="checkbox" id="pf-show-site" onchange="renderProfilePreview()" /> Mostrar</label>
+        <div class="form-group" style="flex:1;margin:0;"><label class="form-label" for="pf-site">Site</label>
+          <input type="text" id="pf-site" class="form-control" maxlength="100" placeholder="www.suaclinica.com.br" oninput="renderProfilePreview()" /></div>
+      </div>
+
+      <div class="section-label" style="margin:22px 0 10px;">Prévia</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Relatório (cabeçalho e rodapé)</div>
+      <div id="pf-preview-report" style="background:#fff;color:#111;border-radius:12px;padding:6px 16px 14px;--fp-border:#ddd;--fp-text:#111;--fp-text-muted:#555;"></div>
+      <div style="font-size:12px;color:var(--text-muted);margin:14px 0 6px;">Plano do paciente</div>
+      <div id="pf-preview-patient"></div>
+
+      <div id="pf-error" class="alert alert-danger hidden"></div>
+      <div id="pf-success" class="alert alert-success hidden"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeProfileModal()">Cancelar</button>
+      <button class="btn btn-primary" id="pf-save-btn" style="width:auto;" onclick="saveProfile()">💾 Salvar perfil</button>
+    </div>
+  </div>
+</div>
+
 <!-- SOBRE MODAL -->
 <div id="about-modal" class="modal-overlay hidden">
   <div class="modal" style="max-width:480px;">
@@ -899,6 +996,7 @@
         <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;" id="patient-plan-title">Seu Plano de Exercícios</div>
         <div style="color:var(--text-muted);font-size:14px;margin-top:6px;" id="patient-plan-subtitle">Exercícios prescritos pelo seu fisioterapeuta</div>
       </div>
+      <div id="patient-pro-card"></div>
       <div id="patient-exercises-list"></div>
       <div style="text-align:center;margin-top:40px;padding:24px;background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);">
         <div style="font-size:24px;margin-bottom:8px;">🎬</div>
@@ -946,6 +1044,7 @@
     });
   }
 </script>
+<script src="/fisioplus-perfil.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

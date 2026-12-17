@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/fisioplus.css">
+<script src="/fisioplus-perfil.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -225,7 +226,7 @@ button.seg{cursor:pointer}
 @media print{
   :root{--bg:#fff; --surface:#fff; --ink:#000; --muted:#444; --line:#bbb; color-scheme:light}
   body{padding:0; font-size:12pt}
-  .top,.dock,.actions,.no-print,.modal,.toast{display:none !important}
+  .top,.back,.dock,.actions,.no-print,.modal,.toast{display:none !important}
   .wrap{padding:0; max-width:none}
   .print-only{display:block}
   .finding,.compare,.metric{break-inside:avoid}
@@ -567,8 +568,8 @@ function viewResultado(){
       <li>Cadência: ${fmt(pe.cad,0)} passos/min</li>
       <li>Índice de simetria: ${fmt(pe.si,1)}%${pe.maior?` (passo ${pe.maior} maior)`:""}</li></ul>
     </article>` : "";
-  return `<div class="view-head">
-      <p class="print-only"><strong>Marcha Lab | Prof. Felipe Cerqueira</strong></p>
+  return `${perfil ? FPPerfil.headerHtml(perfil) : ""}<div class="view-head">
+      ${perfil && FPPerfil.hasAny(perfil) ? "" : `<p class="print-only"><strong>Marcha Lab | Prof. Felipe Cerqueira</strong></p>`}
       <h1>Relatório de análise da marcha</h1>
       <div class="report-meta"><span>Data: ${hoje}</span>${state.paciente.id?`<span>Paciente: ${esc(state.paciente.id)}</span>`:""}<span>Lado: ${state.paciente.lado}</span></div>
     </div>
@@ -579,7 +580,9 @@ function viewResultado(){
       <button class="btn ghost" data-go="analise">Editar desvios</button>
       ${c?`<button class="btn ghost" id="rmCalc">Remover teste de 10 m</button>`:""}
       ${pe?`<button class="btn ghost" id="rmPasso">Remover passo na esteira</button>`:""}
-    </div>`;
+    </div>
+    ${perfil ? FPPerfil.footerHtml(perfil) : ""}
+    ${perfil && FPPerfil.hasAny(perfil) ? `<p class="print-only" style="font-size:.75rem;color:#555;margin-top:12px">Marcha Lab por Prof. Felipe Cerqueira — Fisio+ by OrtoFlix</p>` : ""}`;
 }
 
 function computeCalc(){
@@ -796,6 +799,7 @@ window.addEventListener("hashchange", render);
    LOGIN — usa o login único do Fisio+
    ========================================================= */
 const authUI = {ready:false, user:null, mode:"login"};
+let perfil = null; // perfil público do profissional (cabeçalho/rodapé do relatório)
 let db = null, auth = null;
 try{
   if(window.firebase){
@@ -827,7 +831,14 @@ if(auth){
         const d = await db.collection("users").doc(u.uid).get();
         ok = d.exists && d.data().status === "approved";
       }catch(_){}
-      if(ok){ authUI.user = u; }
+      if(ok){
+        authUI.user = u;
+        perfil = window.FPPerfil ? FPPerfil.cached(u.uid) : null;
+        if(window.FPPerfil) FPPerfil.loadCompat(db, u.uid).then(p=>{
+          perfil = p;
+          if(location.hash.replace("#","")==="resultado") render();
+        });
+      }
       else { authUI.user = null; authUI.mode = "pendente"; }
     } else { authUI.user = null; authUI.mode = "login"; }
     authUI.ready = true; render();

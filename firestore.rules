@@ -69,11 +69,37 @@ service cloud.firestore {
           || (request.resource.data.role == 'admin' && isMainAdminEmail())
         );
 
-      // A pessoa pode corrigir os próprios dados, mas nunca papel/status/e-mail.
+      // A pessoa pode corrigir os próprios dados e o perfil ("Meu perfil"),
+      // mas nunca papel/status/e-mail.
       allow update: if isAdmin()
-        || (isOwner(uid) && changes(['name', 'tipo', 'crefito']));
+        || (isOwner(uid) && changes(['name', 'tipo', 'crefito', 'profile'])
+            && (!('profile' in request.resource.data) || request.resource.data.profile is map));
 
       allow delete: if isAdmin();
+    }
+
+    // ─── Perfil público do profissional ──────────────────────────────────
+    // Só o que o profissional marcou para aparecer nos relatórios e no plano
+    // do paciente. Abre pelo ID (página do paciente, sem login); não lista.
+    match /profiles/{uid} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'crefito', 'specialty', 'clinicName', 'address',
+             'whatsapp', 'email', 'instagram', 'site', 'logo', 'updatedAt'])
+        && shortString(request.resource.data.get('displayName', ''), 80)
+        && shortString(request.resource.data.get('crefito', ''), 30)
+        && shortString(request.resource.data.get('specialty', ''), 80)
+        && shortString(request.resource.data.get('clinicName', ''), 80)
+        && shortString(request.resource.data.get('address', ''), 160)
+        && shortString(request.resource.data.get('whatsapp', ''), 20)
+        && shortString(request.resource.data.get('email', ''), 100)
+        && shortString(request.resource.data.get('instagram', ''), 60)
+        && shortString(request.resource.data.get('site', ''), 100)
+        && shortString(request.resource.data.get('logo', ''), 200000)
+        && (request.resource.data.get('logo', '') == ''
+            || request.resource.data.logo.matches('^data:image/(png|jpeg|webp);base64,.*'));
+      allow delete: if isOwner(uid) || isAdmin();
     }
 
     // ─── Biblioteca de exercícios ────────────────────────────────────────

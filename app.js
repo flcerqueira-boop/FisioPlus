@@ -181,13 +181,14 @@ function showHub() {
   hide("auth-screen"); hide("pending-screen"); hide("patient-view"); hide("app");
   show("hub-screen");
   updateHubGreeting();
+  updateProfileNudge();
   checkPromo();
 }
 
 function updateHubGreeting() {
   const greeting = document.getElementById("hub-greeting");
   if (!greeting || !currentUserData) return;
-  const name = currentUserData.name || "Profissional";
+  const name = currentUserData.profile?.displayName || currentUserData.name || "Profissional";
   const parts = name.trim().split(" ");
   const titles = ["dr.", "dra.", "prof.", "prof", "dr", "dra", "me.", "me"];
   const hasTitle = titles.includes(parts[0].toLowerCase());
@@ -763,7 +764,7 @@ window.generatePlanLink = async () => {
       // manter retrocompatibilidade
       exerciseIds: selectedForPlan.map(ex => ex.id),
       createdBy: currentUser.uid,
-      createdByName: currentUserData.name,
+      createdByName: currentUserData.profile?.displayName || currentUserData.name,
       createdAt: serverTimestamp()
     });
     const link = `${window.location.origin}${window.location.pathname}?plan=${planRef.id}`;
@@ -1128,6 +1129,143 @@ window.demoteAdmin = async (uid) => {
   loadUsers();
 };
 
+// ─── MEU PERFIL ───────────────────────────────────────────────────────────
+// Privado: users/{uid}.profile (tudo o que foi digitado + o que mostrar).
+// Público: profiles/{uid} (só o que o profissional marcou para aparecer),
+// lido pelos relatórios e pela página do plano do paciente.
+const PROFILE_FIELDS = ["displayName", "crefito", "specialty", "clinicName", "address", "whatsapp", "email", "instagram", "site"];
+const PROFILE_CONTACTS = ["address", "whatsapp", "email", "instagram", "site"];
+const PF_INPUT = { displayName: "pf-name", crefito: "pf-crefito", specialty: "pf-specialty", clinicName: "pf-clinic",
+  address: "pf-address", whatsapp: "pf-whatsapp", email: "pf-email", instagram: "pf-instagram", site: "pf-site" };
+let profileLogo = "";
+
+function updateProfileNudge() {
+  const pr = currentUserData?.profile;
+  const done = pr && pr.displayName && (pr.crefito || pr.clinicName || pr.specialty);
+  el("profile-nudge")?.classList.toggle("hidden", !!done);
+}
+
+window.openProfileModal = async () => {
+  hide("pf-error"); hide("pf-success");
+  const pr = currentUserData?.profile || {};
+  const vis = pr.show || { whatsapp: true };
+  PROFILE_FIELDS.forEach((k) => { el(PF_INPUT[k]).value = pr[k] || ""; });
+  if (!pr.displayName) el("pf-name").value = currentUserData?.name || "";
+  if (!pr.email) el("pf-email").value = currentUser?.email || "";
+  PROFILE_CONTACTS.forEach((k) => { el(`pf-show-${k}`).checked = !!vis[k]; });
+  profileLogo = "";
+  try {
+    const pub = await getDoc(doc(db, "profiles", currentUser.uid));
+    if (pub.exists()) profileLogo = pub.data().logo || "";
+  } catch (e) { /* sem conexão: segue sem a logo */ }
+  renderLogoBox();
+  renderProfilePreview();
+  show("profile-modal");
+};
+window.closeProfileModal = () => hide("profile-modal");
+
+function readProfileForm() {
+  const data = {};
+  PROFILE_FIELDS.forEach((k) => { data[k] = el(PF_INPUT[k]).value.trim(); });
+  data.show = {};
+  PROFILE_CONTACTS.forEach((k) => { data.show[k] = el(`pf-show-${k}`).checked; });
+  return data;
+}
+
+// O que vai para o perfil público: contatos desmarcados ficam de fora.
+function publicProfile(data) {
+  const pub = { displayName: data.displayName, crefito: data.crefito, specialty: data.specialty, clinicName: data.clinicName, logo: profileLogo || "" };
+  PROFILE_CONTACTS.forEach((k) => { pub[k] = data.show[k] ? data[k] : ""; });
+  return pub;
+}
+
+window.renderProfilePreview = () => {
+  if (!window.FPPerfil) return;
+  const pub = publicProfile(readProfileForm());
+  const sample = `<div style="padding:18px 0;color:#555;font-size:13px;text-align:center;border-bottom:1px dashed #ddd;">… conteúdo do relatório …</div>`;
+  el("pf-preview-report").innerHTML = FPPerfil.hasAny(pub)
+    ? FPPerfil.headerHtml(pub) + sample + FPPerfil.footerHtml(pub)
+    : `<div style="padding:16px 0;color:#777;font-size:13px;">Preencha o nome para ver a prévia.</div>`;
+  el("pf-preview-patient").innerHTML = FPPerfil.patientCardHtml(pub, "Paciente") || "";
+};
+
+function renderLogoBox() {
+  const box = el("pf-logo-box");
+  const src = safeImg(profileLogo);
+  box.innerHTML = src ? `<img src="${src}" alt="Logomarca" style="max-width:108px;max-height:52px;object-fit:contain;" />` : "sem logo";
+  el("pf-logo-remove").classList.toggle("hidden", !src);
+}
+
+// Reduz a logo no aparelho, preservando a transparência quando possível.
+async function compressLogo(file) {
+  const img = await loadImageFromFile(file);
+  const MAX = 120 * 1024; // tamanho máximo do texto da imagem
+  const draw = (side, bg) => {
+    const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = c.getContext("2d");
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height); }
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  };
+  for (const side of [480, 360, 280, 200]) {
+    const c = draw(side);
+    const png = c.toDataURL("image/png");
+    if (png.length <= MAX) return png;
+    const webp = c.toDataURL("image/webp", 0.9);
+    if (webp.startsWith("data:image/webp") && webp.length <= MAX) return webp;
+  }
+  for (const q of [0.85, 0.7, 0.55]) {
+    const jpg = draw(240, "#ffffff").toDataURL("image/jpeg", q);
+    if (jpg.length <= MAX) return jpg;
+  }
+  throw new Error("Não foi possível reduzir esta imagem. Tente um arquivo menor.");
+}
+
+window.handleLogoFile = async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { alert("Use uma imagem PNG, JPG ou WEBP."); return; }
+  try {
+    profileLogo = await compressLogo(file);
+    renderLogoBox();
+    renderProfilePreview();
+  } catch (e) { alert(e.message || "Erro ao processar a logo."); }
+};
+window.removeLogo = () => { profileLogo = ""; renderLogoBox(); renderProfilePreview(); };
+
+window.saveProfile = async () => {
+  hide("pf-error"); hide("pf-success");
+  const data = readProfileForm();
+  if (!data.displayName) { el("pf-error").textContent = "Informe o nome como deve aparecer."; show("pf-error"); return; }
+  if (data.show.whatsapp && data.whatsapp && !FPPerfil.waNumber(data.whatsapp)) {
+    el("pf-error").textContent = "WhatsApp inválido. Use o DDD, por exemplo (79) 99999-9999."; show("pf-error"); return;
+  }
+  if (data.show.email && data.email && !FPPerfil.emailOk(data.email)) {
+    el("pf-error").textContent = "E-mail de contato inválido."; show("pf-error"); return;
+  }
+  const btn = el("pf-save-btn");
+  btn.disabled = true;
+  try {
+    const pub = publicProfile(data);
+    await setDoc(doc(db, "profiles", currentUser.uid), { ...pub, updatedAt: serverTimestamp() });
+    await updateDoc(doc(db, "users", currentUser.uid), { profile: data });
+    currentUserData.profile = data;
+    FPPerfil.remember(currentUser.uid, pub);
+    updateHubGreeting();
+    updateProfileNudge();
+    el("pf-success").textContent = "Perfil salvo! Ele já aparece nos relatórios e nos planos enviados aos pacientes.";
+    show("pf-success");
+    setTimeout(closeProfileModal, 1400);
+  } catch (e) {
+    el("pf-error").textContent = "Erro ao salvar: " + e.message;
+    show("pf-error");
+  } finally { btn.disabled = false; }
+};
+
 // ─── SOBRE / INSTALAR APP ───────────────────────────────────────────────
 window.openAboutModal = () => show("about-modal");
 window.closeAboutModal = () => hide("about-modal");
@@ -1257,6 +1395,15 @@ async function showPatientView(planId) {
   const plan = planDoc.data();
   el("patient-plan-title").textContent = `Plano de Exercícios — ${plan.patientName}`;
   el("patient-plan-subtitle").textContent = `Prescrito por ${plan.createdByName || "seu fisioterapeuta"} • ${formatDate(plan.createdAt)}`;
+  // Cartão com logo e contatos do profissional (perfil público), se houver.
+  if (plan.createdBy && window.FPPerfil) {
+    getDoc(doc(db, "profiles", sid(plan.createdBy))).then((pd) => {
+      if (!pd.exists()) return;
+      const pr = pd.data();
+      el("patient-pro-card").innerHTML = FPPerfil.patientCardHtml(pr, plan.patientName);
+      if (pr.displayName) el("patient-plan-subtitle").textContent = `Prescrito por ${pr.displayName} • ${formatDate(plan.createdAt)}`;
+    }).catch(() => {});
+  }
 
   // Suporte ao formato novo (exercises[]) e antigo (exerciseIds[])
   const planExercises = plan.exercises && plan.exercises.length

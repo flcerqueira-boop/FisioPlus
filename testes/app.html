@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/fisioplus.css">
+<script src="/fisioplus-perfil.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -461,7 +462,7 @@ function viewRelatorio(){
     ${hopsFeitos.map(({ h, r }) => `<tr><td>${h.nome}</td><td>${fmt(r.na)} ${h.unidade}</td><td>${fmt(r.ac)} ${h.unidade}</td><td class="${r.status === "bad" ? "flag-bad" : r.status === "warn" ? "flag-warn" : ""}"><b>${r.lsi == null ? "—" : fmt(r.lsi) + "%"}</b></td></tr>`).join("")}
     </tbody></table>` : `<p class="empty">Hop tests não preenchidos.</p>`;
 
-  return `<div class="view-head"><h1>Relatório de testes funcionais</h1>
+  return `${perfil ? FPPerfil.headerHtml(perfil) : ""}<div class="view-head"><h1>Relatório de testes funcionais</h1>
       <div class="report-meta"><span>Data: ${esc(p.data || hoje())}</span>${p.id ? `<span>Paciente: ${esc(p.id)}</span>` : ""}<span>Membro acometido: ${esc(p.lado)}</span>${p.contexto ? `<span>${esc(p.contexto)}</span>` : ""}</div></div>
     ${verdict}
     <section class="test"><h3>Hop tests</h3><p class="desc">Média de 2 tentativas. LSI = acometido ÷ não acometido × 100 (no 6 m, o inverso, pois menor tempo é melhor).</p>${hopRows}</section>
@@ -478,6 +479,7 @@ function viewRelatorio(){
       <li>Plisky PJ, et al. Star Excursion Balance Test as a predictor of lower extremity injury in high school basketball players. J Orthop Sports Phys Ther. 2006;36(12):911-9.</li>
       <li>Plisky PJ, et al. The reliability of an instrumented device for measuring components of the Star Excursion Balance Test. N Am J Sports Phys Ther. 2009;4(2):92-9.</li>
     </ul>
+    ${perfil ? FPPerfil.footerHtml(perfil) : ""}
     <p class="print-only refs">Gerado com Fisio+ by OrtoFlix — fisiomais.ortoflix.com</p>`;
 }
 
@@ -492,6 +494,10 @@ function resumoTexto(){
   const y = ybtResult();
   if (y.compAc != null || y.compNa != null) linhas.push(`Y-Balance composto: acometido ${fmt(y.compAc)}% | não acometido ${fmt(y.compNa)}%`);
   if (y.dirs.ant.diff != null) linhas.push(`Y-Balance assimetria anterior: ${fmt(y.dirs.ant.diff)} cm`);
+  if (perfil && perfil.displayName){
+    linhas.push("", `${perfil.displayName}${perfil.crefito ? " — CREFITO " + perfil.crefito : ""}`);
+    if (perfil.clinicName) linhas.push(perfil.clinicName);
+  }
   linhas.push("", "Gerado com Fisio+ by OrtoFlix");
   return linhas.join("\n");
 }
@@ -576,6 +582,7 @@ const FIREBASE_CONFIG = {
   appId: "1:137208430197:web:6be479df7f7bc7fb31023c"
 };
 const authUI = { ready: false, user: null, mode: "login" };
+let perfil = null; // perfil público do profissional (cabeçalho/rodapé do relatório)
 let db = null, auth = null;
 try {
   if (window.firebase){
@@ -603,7 +610,14 @@ if (auth){
         const d = await db.collection("users").doc(u.uid).get();
         ok = d.exists && (d.data().status === "approved" || d.data().role === "admin");
       } catch (_) {}
-      if (ok) authUI.user = u; else { authUI.user = null; authUI.mode = "pendente"; }
+      if (ok){
+        authUI.user = u;
+        perfil = window.FPPerfil ? FPPerfil.cached(u.uid) : null;
+        if (window.FPPerfil) FPPerfil.loadCompat(db, u.uid).then((p) => {
+          perfil = p;
+          if (location.hash.replace("#", "") === "relatorio") render();
+        });
+      } else { authUI.user = null; authUI.mode = "pendente"; }
     } else { authUI.user = null; authUI.mode = "login"; }
     authUI.ready = true; render();
   });
