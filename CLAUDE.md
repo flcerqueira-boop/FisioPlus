@@ -170,6 +170,15 @@ dono antes de publicar):
 6. números de uso no painel admin.
 Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
 
+- **Tela do admin = tela do profissional** (pedido do dono, 17/12/2026,
+  branch `claude/admin-tela`). Logado como admin, o app mostra exatamente o
+  mesmo que para um profissional (sem badge, menu, cards e barra de admin).
+  Diferenças só do admin: botão **"➕ Adicionar exercício"** na tela de
+  Exercícios, **"✏️ Editar"** na janela de detalhes do exercício e
+  **"🗑 Excluir"** dentro da edição. Usuários, números e **Sugestões de
+  exercícios** ficam no painel admin (`painel.html`, link "DESENVOLVIDO
+  POR…" do hub). As páginas antigas de admin continuam no código, sem
+  acesso pelo menu (podem ser removidas numa limpeza).
 - O pop-up "ESTAMOS EM MANUTENÇÃO!" (campanha promocional no painel) foi
   ativado de propósito pelo dono.
 
@@ -196,12 +205,6 @@ Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
   Conversão dos existentes por botão no painel admin, com: download de cópia
   de segurança antes; copiar → conferir → só então tirar do exercício;
   retomável; app lendo dos dois lugares durante a troca; testar planos antigos.
-
-- **Tela do admin nos Exercícios** (17/12/2026): hoje, logado como admin, o
-  módulo de Exercícios mostra informações de administração que já existem no
-  painel admin (link "DESENVOLVIDO POR…" no rodapé do hub). Deixar a tela do
-  admin **exatamente igual à dos profissionais**, só com **um botão extra:
-  "Adicionar exercício"**.
 
 ## Arquitetura (resumo técnico)
 

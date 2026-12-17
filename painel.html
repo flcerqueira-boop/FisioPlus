@@ -78,6 +78,13 @@
           </div>
         </div>
 
+        <!-- Sugestões de exercícios (vinham da tela de Exercícios do admin) -->
+        <div class="card" style="margin-bottom:20px;" id="sug-card">
+          <div class="syne" style="font-weight:700;font-size:13px;margin-bottom:4px;">💡 Sugestões de exercícios <span id="sug-pend" style="color:var(--accent);"></span></div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Enviadas pelos profissionais no módulo Exercícios ("Sugerir exercício"). Marque ✅ quando adicionar o exercício.</div>
+          <div id="sug-lista" style="display:flex;flex-direction:column;gap:10px;"><div class="spinner" style="margin:10px auto;"></div></div>
+        </div>
+
         <!-- Banco antigo do MQ -->
         <div class="card" style="margin-bottom:20px;" id="mq-card">
           <div class="syne" style="font-weight:700;font-size:13px;margin-bottom:4px;">📦 Banco antigo do MQ</div>
@@ -175,7 +182,7 @@ service cloud.firestore {
         initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged
       } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
       import {
-        getFirestore, collection, doc, getDoc, getDocs, updateDoc, setDoc,
+        getFirestore, collection, doc, getDoc, getDocs, updateDoc, setDoc, deleteDoc,
         query, where, orderBy, serverTimestamp, getCountFromServer, Timestamp
       } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -231,11 +238,54 @@ service cloud.firestore {
             carregarAnalytics();
             carregarPromo();
             carregarMQAntigo();
+            carregarSugestoes();
           } else {
             document.getElementById('no-admin-screen').classList.remove('hidden');
           }
         });
       }
+
+      // ─── SUGESTÕES DE EXERCÍCIOS ─────────────────────────────────────────
+      function dataSug(v) {
+        try { const d = v?.toDate ? v.toDate() : (v ? new Date(v) : null); return d && !isNaN(d) ? d.toLocaleDateString("pt-BR") : "—"; }
+        catch (e) { return "—"; }
+      }
+      async function carregarSugestoes() {
+        const box = document.getElementById("sug-lista");
+        try {
+          const snap = await getDocs(query(collection(db, "suggestions"), orderBy("createdAt", "desc")));
+          const pend = snap.docs.filter(d => d.data().status !== "done").length;
+          document.getElementById("sug-pend").textContent = pend ? `(${pend} pendente${pend > 1 ? "s" : ""})` : "";
+          if (snap.empty) { box.innerHTML = `<div style="font-size:13px;color:var(--text-muted);">Nenhuma sugestão recebida ainda.</div>`; return; }
+          const bt = "padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer;font-size:12px;";
+          box.innerHTML = snap.docs.map(d => {
+            const x = d.data(), feito = x.status === "done";
+            return `<div class="sug-item" data-id="${sid(d.id)}" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;${feito ? "opacity:.6;" : ""}">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div><b>${esc(x.exerciseName || "—")}</b>${x.region ? ` <span style="font-size:12px;color:var(--text-muted);">· ${esc(x.region)}</span>` : ""}</div>
+                <div style="font-size:12px;">${feito ? "✅ Adicionado" : "⏳ Pendente"} · ${dataSug(x.createdAt)}</div>
+              </div>
+              ${x.details ? `<div style="font-size:13px;color:var(--text-muted);margin-top:6px;white-space:pre-wrap;">${esc(x.details)}</div>` : ""}
+              <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Por ${esc(x.submittedBy || "—")} · ${esc(x.submittedByEmail || "")}</div>
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                ${feito ? "" : `<button style="${bt}" data-acao="feito">✅ Marcar como adicionado</button>`}
+                <button style="${bt}color:#f85149;" data-acao="excluir">🗑 Excluir</button>
+              </div>
+            </div>`;
+          }).join("");
+        } catch (e) {
+          box.innerHTML = `<div style="font-size:13px;color:#f85149;">Erro ao carregar as sugestões.</div>`;
+        }
+      }
+      document.getElementById("sug-lista").addEventListener("click", async (ev) => {
+        const b = ev.target.closest("button[data-acao]"); if (!b) return;
+        const id = b.closest(".sug-item")?.dataset.id; if (!id) return;
+        try {
+          if (b.dataset.acao === "feito") await updateDoc(doc(db, "suggestions", id), { status: "done" });
+          else { if (!confirm("Excluir esta sugestão?")) return; await deleteDoc(doc(db, "suggestions", id)); }
+          carregarSugestoes();
+        } catch (e) { alert("Erro: " + e.message); }
+      });
 
       // ─── BANCO ANTIGO DO MQ ──────────────────────────────────────────────
       async function carregarMQAntigo() {

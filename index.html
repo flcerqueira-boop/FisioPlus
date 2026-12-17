@@ -653,6 +653,7 @@
           <div><div class="page-title">Exercícios</div><div class="page-subtitle" style="margin-bottom:0;">Biblioteca completa de exercícios domiciliares</div></div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
             <button class="btn btn-primary btn-sm" onclick="openPlanPanel()" id="btn-open-plan" style="white-space:nowrap;">📋 Plano (<span id="plan-count">0</span>)</button>
+            <button class="btn btn-secondary btn-sm hidden" onclick="openExerciseModal()" id="btn-admin-add-ex" style="white-space:nowrap;">➕ Adicionar exercício</button>
             <button onclick="openSuggestionModal()" style="background:none;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;text-decoration:underline;padding:0;">💡 Sugerir exercício</button>
           </div>
         </div>
@@ -1008,6 +1009,7 @@
       </div>
     </div>
     <div class="modal-footer">
+      <button class="btn btn-danger hidden" style="width:auto;margin-right:auto;" id="ex-delete-btn" onclick="deleteExercise(editingExerciseIdAtual())">🗑 Excluir</button>
       <button class="btn btn-secondary" onclick="closeExerciseModal()">Cancelar</button>
       <button class="btn btn-primary" style="width:auto;" onclick="saveExercise()">💾 Salvar Exercício</button>
     </div>
@@ -1033,6 +1035,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeDetailModal()">Fechar</button>
+      <button class="btn btn-secondary hidden" style="width:auto;" id="detail-edit-btn">✏️ Editar</button>
       <button class="btn btn-primary" style="width:auto;" id="detail-add-plan-btn">➕ Adicionar ao Plano</button>
     </div>
   </div>

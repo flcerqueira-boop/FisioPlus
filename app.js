@@ -325,48 +325,25 @@ function showApp() {
 }
 
 function applyRoleUI() {
-  const roleEl = el("header-role-badge");
-  if (currentUserData.role === "admin") {
-    // Badge Admin visível só para admin
-    roleEl.textContent = "Admin";
-    roleEl.className = "badge badge-admin";
-    roleEl.classList.remove("hidden");
-    // Menu admin + itens profissionais, tudo visível
-    show("admin-nav");
-    show("admin-quick");
-    show("nav-favorites");
-    show("nav-plans");
-    show("nav-ortoflix");
-    el("stat-users-card").style.display = "flex";
-    el("stat-pending-card").style.display = "flex";
-    el("stat-exercises-card").style.display = "flex";
-    el("stat-plans-card").style.display = "flex";
-    el("stat-favorites-card").style.display = "flex";
-    el("dashboard-pro-actions").style.display = "grid";
-    // Bottom nav admin (já inclui Planos)
-    el("bottom-nav-admin")?.classList.add("visible");
-    el("bottom-nav-pro")?.classList.remove("visible");
-    checkPendingBadge();
-    loadFavorites();
-  } else {
-    // Profissional — sem badge de perfil
-    roleEl.classList.add("hidden");
-    hide("admin-nav");
-    hide("admin-quick");
-    // Esconder cards de admin
-    el("stat-users-card").style.display = "none";
-    el("stat-suggestions-card").style.display = "none";
-    // Mostrar cards de profissional
-    el("stat-exercises-card").style.display = "flex";
-    el("stat-plans-card").style.display = "flex";
-    el("stat-favorites-card").style.display = "flex";
-    // Início Rápido visível
-    el("dashboard-pro-actions").style.display = "grid";
-    // Bottom nav profissional
-    el("bottom-nav-pro")?.classList.add("visible");
-    el("bottom-nav-admin")?.classList.remove("visible");
-    loadFavorites();
-  }
+  // Admin e profissional veem a MESMA tela (decisão do dono, 17/12/2026).
+  // A administração fica no painel admin (link "DESENVOLVIDO POR…" do hub).
+  // Única diferença: o admin tem o botão "Adicionar exercício" e pode
+  // editar/excluir um exercício pela janela de detalhes.
+  const isAdmin = currentUserData.role === "admin";
+  el("header-role-badge").classList.add("hidden");
+  hide("admin-nav");
+  hide("admin-quick");
+  el("stat-users-card").style.display = "none";
+  el("stat-pending-card").style.display = "none";
+  el("stat-suggestions-card").style.display = "none";
+  el("stat-exercises-card").style.display = "flex";
+  el("stat-plans-card").style.display = "flex";
+  el("stat-favorites-card").style.display = "flex";
+  el("dashboard-pro-actions").style.display = "grid";
+  el("bottom-nav-pro")?.classList.add("visible");
+  el("bottom-nav-admin")?.classList.remove("visible");
+  el("btn-admin-add-ex")?.classList.toggle("hidden", !isAdmin);
+  loadFavorites();
 }
 
 // ─── AUTH TABS ────────────────────────────────────────────────────────────
@@ -512,11 +489,6 @@ async function loadDashboard() {
   try {
     const count = async (q) => (await getCountFromServer(q)).data().count;
     el("stat-exercises").textContent = allExercises.length || await count(collection(db, "exercises"));
-    if (currentUserData.role === "admin") {
-      el("stat-users").textContent = await count(query(collection(db, "users"), where("status", "==", "approved")));
-      el("stat-suggestions").textContent = await count(query(collection(db, "suggestions"), where("status", "==", "pending")));
-      el("stat-suggestions-card").style.display = "flex";
-    }
     // Planos e favoritos — visíveis tanto pra admin quanto profissional
     el("stat-plans").textContent = await count(query(collection(db, "plans"), where("createdBy", "==", currentUser.uid)));
     el("stat-favorites").textContent = favorites.size;
@@ -1215,6 +1187,11 @@ window.openDetailModal = (exId) => {
   const addBtn = el("detail-add-plan-btn");
   addBtn.textContent = isSelected ? "✅ Já no Plano" : "➕ Adicionar ao Plano";
   addBtn.onclick = () => { togglePlanSelect(new Event("click"), exId); closeDetailModal(); };
+  const editBtn = el("detail-edit-btn");
+  if (editBtn) {
+    editBtn.classList.toggle("hidden", currentUserData.role !== "admin");
+    editBtn.onclick = () => { closeDetailModal(); openExerciseModal(exId); };
+  }
   show("detail-modal");
 };
 window.closeDetailModal = () => hide("detail-modal");
@@ -1251,6 +1228,7 @@ window.openExerciseModal = (exId = null) => {
   editingExerciseId = exId;
   el("exercise-modal-title").textContent = exId ? "Editar Exercício" : "Novo Exercício";
   el("exercise-edit-id").value = exId || "";
+  el("ex-delete-btn")?.classList.toggle("hidden", !exId);
   ["ex-name","ex-desc","ex-instructions","ex-sets","ex-frequency","ex-tags","ex-img-data"].forEach(id => el(id).value = "");
   el("ex-img-preview").classList.add("hidden");
   el("upload-placeholder").classList.remove("hidden");
@@ -1274,6 +1252,15 @@ window.openExerciseModal = (exId = null) => {
   show("exercise-modal");
 };
 window.closeExerciseModal = () => hide("exercise-modal");
+window.editingExerciseIdAtual = () => editingExerciseId;
+
+// Depois de salvar/excluir: atualiza a lista de onde o admin estiver.
+async function recarregarExerciciosAdmin() {
+  if (currentPage === "manage-exercises") return loadManageExercises();
+  await loadExercisesFromDB(true);
+  if (currentPage === "exercises") { buildTagFilters(); filterExercises(); }
+  else if (currentPage === "favorites") loadFavoritesPage();
+}
 
 // Reduz e comprime a imagem no próprio aparelho antes de salvar.
 // O Firestore aceita no máximo ~1 MB por documento; mirando ~300 KB a
@@ -1356,15 +1343,18 @@ window.saveExercise = async () => {
     }
     await marcarExerciciosMudaram();
     closeExerciseModal();
-    loadManageExercises(); // recarrega do servidor e atualiza o cache
+    recarregarExerciciosAdmin(); // recarrega do servidor e atualiza o cache
   } catch (e) { alert("Erro ao salvar: " + e.message); }
 };
 
 window.deleteExercise = async (id) => {
-  if (!confirm("Excluir este exercício?")) return;
-  await deleteDoc(doc(db, "exercises", id));
-  await marcarExerciciosMudaram();
-  loadManageExercises();
+  if (!id || !confirm("Excluir este exercício?")) return;
+  try {
+    await deleteDoc(doc(db, "exercises", id));
+    await marcarExerciciosMudaram();
+    closeExerciseModal();
+    recarregarExerciciosAdmin();
+  } catch (e) { alert("Erro ao excluir: " + e.message); }
 };
 
 // ─── USERS (Admin) ────────────────────────────────────────────────────────
