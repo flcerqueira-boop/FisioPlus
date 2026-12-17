@@ -92,7 +92,7 @@ window.addEventListener("fp-auth", function (e) {
 </script>
 <script type="module" onerror="window.dispatchEvent(new CustomEvent('fp-auth',{detail:{estado:'erro'}}))">
 import { db, usuarioPronto } from "/fp-modulo-auth.js";
-import { pacientesApi, montarPainel, esc, nomeCombina } from "/fp-pacientes.js";
+import { pacientesApi, montarPainel, esc, nomeCombina, whatsUrl, emailUrl } from "/fp-pacientes.js";
 import { avaliacoesApi } from "/fp-avaliacoes.js";
 import {
   collection, doc, getDocs, updateDoc, query, where, orderBy
@@ -125,7 +125,10 @@ function meuNome() {
   const s = window.FPSessao && FPSessao.get();
   return (s && s.uid === uid && (s.data.profile?.displayName || s.data.name)) || "";
 }
-const whats = (id, nome) => FPPerfil.shareWhatsUrl(FPPerfil.planMessage(nome, linkPlano(id), meuNome()));
+// Com telefone no contato do paciente (ou do plano), abre direto a conversa.
+const contatoDe = (planoId, pid) => api.contatos.jaCarregado(pid, planoId) || {};
+const whats = (id, nome, pid) => whatsUrl(contatoDe(id, pid).phone, FPPerfil.planMessage(nome, linkPlano(id), meuNome()));
+const email = (id, nome, pid) => emailUrl(contatoDe(id, pid).email, "Seu plano de exercícios", FPPerfil.planMessage(nome, linkPlano(id), meuNome()));
 const nEx = (p) => (p.exercises || p.exerciseIds || []).length;
 
 async function vincular(planoId, paciente) {
@@ -139,7 +142,7 @@ async function renderLinhaDoTempo(p, el) {
   let lista, avals = [];
   // Avaliações dos módulos: se a regra ainda não foi publicada, só não aparecem.
   const pAvals = avApi.listar({ patientId: p.id }).catch((e) => { console.warn("avaliações:", e.code || e); return []; });
-  try { [lista, avals] = await Promise.all([carregarPlanos(), pAvals]); }
+  try { [lista, avals] = await Promise.all([carregarPlanos(), pAvals, api.contatos.todos()]); }
   catch (e) { console.error(e); el.innerHTML = `<div class="tl-h">🕒 Linha do tempo</div><div class="tl-empty">Não foi possível carregar os planos. Verifique a internet.</div>`; return; }
 
   const itens = [];
@@ -173,7 +176,8 @@ async function renderLinhaDoTempo(p, el) {
         <div class="tl-t">${i.t}</div>
         <div class="tl-s">${i.s}</div>
         ${i.tipo === "plano" ? `<div class="tl-a">
-          <a class="fpp-btn sm" style="background:#25D366" href="${esc(whats(i.id, i.nome))}" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="fpp-btn sm" style="background:#25D366" href="${esc(whats(i.id, i.nome, p.id))}" target="_blank" rel="noopener">WhatsApp</a>
+          ${contatoDe(i.id, p.id).email ? `<a class="fpp-btn sec sm" href="${esc(email(i.id, i.nome, p.id))}">E-mail</a>` : ""}
           <button class="fpp-btn sec sm" data-copiar="${esc(i.id)}">Copiar link</button>
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}&amp;imprimir=1" target="_blank" rel="noopener">PDF</a>
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}" target="_blank" rel="noopener">Abrir</a>

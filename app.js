@@ -798,6 +798,7 @@ function exitPlanEditMode() {
   selectedForPlan = [];
   el("plan-patient-name").value = "";
   setPlanPatient(null);
+  el("plan-patient-phone").value = "";
   el("plan-count").textContent = 0;
   planActionButton().textContent = "🔗 Gerar Link para Paciente";
   if (currentPage === "exercises" && allExercises.length) filterExercises();
@@ -859,6 +860,9 @@ window.generatePlanLink = async () => {
   const patientName = el("plan-patient-name").value.trim();
   if (!selectedForPlan.length) { alert("Selecione ao menos um exercício."); return; }
   if (!patientName) { alert("Informe o nome do paciente."); return; }
+  const m = await pacientesMod();
+  const phone = el("plan-patient-phone").value.trim();
+  if (!m.telefoneOk(phone)) { alert("WhatsApp inválido. Use o DDD, por exemplo (79) 99999-9999."); return; }
   if (editingPlanId) return savePlanEdits(patientName);
   try {
     const planRef = await addDoc(collection(db, "plans"), {
@@ -877,7 +881,12 @@ window.generatePlanLink = async () => {
     });
     const link = `${window.location.origin}${window.location.pathname}?plan=${planRef.id}`;
     el("plan-link-input").value = link;
-    el("plan-whats-btn").href = FPPerfil.shareWhatsUrl(FPPerfil.planMessage(patientName, link, myDisplayName()));
+    const ct = await salvarTelefoneDoPlano(planRef.id, phone);
+    const texto = FPPerfil.planMessage(patientName, link, myDisplayName());
+    el("plan-whats-btn").href = m.whatsUrl(phone, texto);
+    const eb = el("plan-email-btn");
+    eb.classList.toggle("hidden", !ct?.email);
+    if (ct?.email) eb.href = m.emailUrl(ct.email, "Seu plano de exercícios", texto);
     show("plan-link-result");
   } catch (e) { alert("Erro ao gerar link: " + e.message); }
 };
@@ -885,6 +894,7 @@ window.generatePlanLink = async () => {
 async function savePlanEdits(patientName) {
   const planId = editingPlanId;
   try {
+    await salvarTelefoneDoPlano(planId, el("plan-patient-phone").value.trim());
     await updateDoc(doc(db, "plans", planId), {
       patientName,
       patientId: planPatient ? planPatient.id : null,
@@ -899,6 +909,37 @@ async function savePlanEdits(patientName) {
     alert("Plano atualizado com sucesso! O link enviado ao paciente continua o mesmo.");
     navigateTo("plans");
   } catch (e) { alert("Erro ao salvar: " + e.message); }
+}
+
+// Telefone do plano: vai para o contato do paciente do cadastro (se o plano
+// estiver ligado a um) ou para o contato do próprio plano (uso rápido).
+// Nunca para o documento do plano, que abre pelo link sem login.
+async function salvarTelefoneDoPlano(planId, phone) {
+  try {
+    const c = (await pacientesApi()).contatos;
+    const m = await pacientesMod();
+    if (planPatient) {
+      const atual = (await c.doPaciente(planPatient.id)) || {};
+      if (m.telefoneLimpo(atual.phone) !== m.telefoneLimpo(phone)) await c.salvarDoPaciente(planPatient.id, { phone, email: atual.email || "" });
+      return (await c.doPaciente(planPatient.id)) || null;
+    }
+    const atual = (await c.doPlano(planId, null)) || {};
+    if (m.telefoneLimpo(atual.phone) !== m.telefoneLimpo(phone)) await c.salvarDoPlano(planId, { phone, email: "" });
+    return phone ? { phone } : null;
+  } catch (e) {
+    console.error(e);
+    if (phone) alert("O plano foi salvo, mas o WhatsApp do paciente não. Verifique a internet e tente de novo.");
+    return phone ? { phone } : null;
+  }
+}
+// Preenche o WhatsApp do painel do plano com o que já está guardado.
+async function preencherTelefoneDoPlano(planId, pid) {
+  const campo = el("plan-patient-phone");
+  try {
+    const m = await pacientesMod();
+    const ct = await (await pacientesApi()).contatos.doPlano(planId, pid);
+    if (ct?.phone && !campo.value.trim()) campo.value = m.telefoneLabel(ct.phone);
+  } catch (e) { console.warn(e); }
 }
 
 window.copyPlanLink = () => {
@@ -940,6 +981,9 @@ window.exportMyData = async (tipo) => {
     ]);
     const planos = planosSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const nomePac = Object.fromEntries(pacientes.map((p) => [p.id, p.name]));
+    const contatos = (await pacientesApi()).contatos;
+    await contatos.todos(true);
+    const ctPac = (id) => contatos.jaCarregado(id, null) || {};
     if (!allExercises.length) await loadExercisesFromDB();
     const nomeEx = Object.fromEntries(allExercises.map((e) => [e.id, e.name]));
     const itens = (p) => (p.exercises && p.exercises.length ? p.exercises : (p.exerciseIds || []).map((id) => ({ id })));
@@ -947,11 +991,12 @@ window.exportMyData = async (tipo) => {
     if (tipo === "pacientes") {
       const rows = pacientes.map((p) => [
         p.name, p.age || "", p.gender === "M" ? "Masculino" : p.gender === "F" ? "Feminino" : "", p.condition || "",
+        ctPac(p.id).phone || "", ctPac(p.id).email || "",
         p.archived ? "Arquivado" : "Ativo", isoDate(p.createdAt),
         planos.filter((x) => x.patientId === p.id).length,
         (p.evals || []).map((e) => `${e.date || ""} ${e.q || ""}: ${e.score || ""}`.trim()).join(" | ")
       ]);
-      downloadFile(`fisioplus-pacientes-${hoje}.csv`, toCsv(["Nome", "Idade", "Sexo", "Condição", "Situação", "Cadastrado em", "Planos vinculados", "Questionários (data, nome: escore)"], rows), "text/csv;charset=utf-8");
+      downloadFile(`fisioplus-pacientes-${hoje}.csv`, toCsv(["Nome", "Idade", "Sexo", "Condição", "Telefone", "E-mail", "Situação", "Cadastrado em", "Planos vinculados", "Questionários (data, nome: escore)"], rows), "text/csv;charset=utf-8");
       msg.textContent = `${pacientes.length} paciente(s) exportado(s).`;
     } else if (tipo === "planos") {
       const rows = planos.map((p) => [
@@ -972,8 +1017,9 @@ window.exportMyData = async (tipo) => {
       const dados = {
         exportadoEm: new Date().toISOString(),
         conta: limpo({ name: currentUserData?.name, email: currentUser.email, tipo: currentUserData?.tipo, crefito: currentUserData?.crefito, profile: currentUserData?.profile || null }),
-        pacientes: limpo(pacientes),
-        planos: limpo(planos.map((p) => ({ ...p, link: planLink(p.id), exerciciosNomes: itens(p).map((e) => nomeEx[e.id] || null) }))),
+        pacientes: limpo(pacientes.map((p) => ({ ...p, telefone: ctPac(p.id).phone || "", email: ctPac(p.id).email || "" }))),
+        planos: limpo(planos.map((p) => ({ ...p, link: planLink(p.id), exerciciosNomes: itens(p).map((e) => nomeEx[e.id] || null),
+          ...(!p.patientId && contatos.jaCarregado(null, p.id)?.phone ? { telefone: contatos.jaCarregado(null, p.id).phone } : {}) }))),
         avaliacoes: limpo(avaliacoes)
       };
       downloadFile(`fisioplus-copia-${hoje}.json`, JSON.stringify(dados, null, 2), "application/json");
@@ -1020,7 +1066,7 @@ function renderPlanPatientLink() {
 window.clearPlanPatient = () => setPlanPatient(null);
 window.choosePlanPatient = () => abrirPacientes({
   modo: "escolher",
-  onEscolher: (p) => { setPlanPatient(p); el("plan-patient-name").value = p.name; }
+  onEscolher: (p) => { setPlanPatient(p); el("plan-patient-name").value = p.name; el("plan-patient-phone").value = ""; preencherTelefoneDoPlano(null, p.id); }
 }).catch((e) => { console.error(e); alert("Não foi possível abrir os pacientes. Verifique a internet."); });
 
 // Planos antigos (feitos só com o nome): liga a um paciente do cadastro.
@@ -1045,7 +1091,7 @@ if (_novoPlanoPara && !_patientPlanId) {
     navigateTo("exercises");
     try {
       const p = await (await pacientesApi()).obter(_novoPlanoPara);
-      if (p) { setPlanPatient(p); el("plan-patient-name").value = p.name; }
+      if (p) { setPlanPatient(p); el("plan-patient-name").value = p.name; preencherTelefoneDoPlano(null, p.id); }
     } catch (e) { console.error(e); }
     openPlanPanel();
   });
@@ -1064,11 +1110,14 @@ async function loadPlansPage() {
   const tbody = el("plans-table-body");
   tbody.innerHTML = `<tr><td colspan="5" class="text-center"><div class="spinner" style="margin:20px auto;"></div></td></tr>`;
   try {
-    const snap = await getDocs(query(
-      collection(db, "plans"),
-      where("createdBy", "==", currentUser.uid),
-      orderBy("createdAt", "desc")
-    ));
+    const [snap] = await Promise.all([
+      getDocs(query(
+        collection(db, "plans"),
+        where("createdBy", "==", currentUser.uid),
+        orderBy("createdAt", "desc")
+      )),
+      pacientesApi().then(async (api) => { await api.contatos.todos(true); _contatosLista = api.contatos; }).catch((e) => console.warn(e))
+    ]);
     if (snap.empty) {
       tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Nenhum plano criado ainda.</td></tr>`;
       return;
@@ -1088,7 +1137,8 @@ async function loadPlansPage() {
           <td>${formatDate(p.createdAt)}</td>
           <td><div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="copyLink('${id}')" title="Copiar link">📋 Copiar</button>
-            <button class="btn btn-secondary btn-sm" onclick="sendPlanWhatsApp('${id}')" title="Enviar pelo WhatsApp" style="color:#3fb950;">🟢 WhatsApp</button>
+            <button class="btn btn-secondary btn-sm" onclick="sendPlanWhatsApp('${id}')" title="${contatoDoPlanoNaLista(d.id)?.phone ? "Enviar no WhatsApp do paciente" : "Enviar pelo WhatsApp"}" style="color:#3fb950;">🟢 WhatsApp</button>
+            ${contatoDoPlanoNaLista(d.id)?.email ? `<button class="btn btn-secondary btn-sm" onclick="sendPlanEmail('${id}')" title="Enviar por e-mail">✉️ E-mail</button>` : ""}
             <button class="btn btn-secondary btn-sm" onclick="printPlan('${id}')" title="Imprimir ou salvar em PDF">🖨️ PDF</button>
           </div></td>
           <td>
@@ -1111,6 +1161,8 @@ window.editPlan = async (planId) => {
 
   el("plan-patient-name").value = plan.patientName || "";
   setPlanPatient(plan.patientId ? { id: plan.patientId, name: plan.patientName || "" } : null);
+  el("plan-patient-phone").value = "";
+  preencherTelefoneDoPlano(planId, plan.patientId);
   if (plan.patientId) pacientesApi().then((api) => api.obter(plan.patientId)).then((pac) => {
     if (pac && planPatient?.id === pac.id) setPlanPatient({ id: pac.id, name: pac.name });
   }).catch(() => {});
@@ -1148,9 +1200,24 @@ function myDisplayName() {
 function planWhatsUrl(planId, patientName) {
   return FPPerfil.shareWhatsUrl(FPPerfil.planMessage(patientName, planLink(planId), myDisplayName()));
 }
+// Contatos já carregados junto com a lista (o WhatsApp abre no mesmo toque).
+let _contatosLista = null;
+function contatoDoPlanoNaLista(planId) {
+  const p = plansCache[planId];
+  return _contatosLista?.jaCarregado(p?.patientId, planId) || null;
+}
 window.sendPlanWhatsApp = (planId) => {
   const nome = plansCache[planId]?.patientName || "";
-  window.open(planWhatsUrl(planId, nome), "_blank", "noopener");
+  const ct = contatoDoPlanoNaLista(planId);
+  const texto = FPPerfil.planMessage(nome, planLink(planId), myDisplayName());
+  const url = ct?.phone && _pacMod ? _pacMod.whatsUrl(ct.phone, texto) : planWhatsUrl(planId, nome);
+  window.open(url, "_blank", "noopener");
+};
+window.sendPlanEmail = (planId) => {
+  const ct = contatoDoPlanoNaLista(planId);
+  if (!ct?.email || !_pacMod) return;
+  const texto = FPPerfil.planMessage(plansCache[planId]?.patientName || "", planLink(planId), myDisplayName());
+  window.location.href = _pacMod.emailUrl(ct.email, "Seu plano de exercícios", texto);
 };
 window.printPlan = (planId) => {
   window.open(`${planLink(planId)}&imprimir=1`, "_blank", "noopener");
@@ -1164,6 +1231,7 @@ window.copyLink = (planId) => {
 window.deletePlan = async (id) => {
   if (!confirm("Excluir este plano?")) return;
   await deleteDoc(doc(db, "plans", id));
+  try { await (await pacientesApi()).contatos.excluirDoPlano(id); } catch (e) { console.warn(e); }
   loadPlansPage();
 };
 

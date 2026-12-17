@@ -769,6 +769,11 @@
     <input type="text" id="plan-patient-name" class="form-control" placeholder="Ex: João Silva" />
     <div id="plan-patient-link" style="margin-top:8px;"></div>
   </div>
+  <div class="form-group">
+    <label class="form-label" for="plan-patient-phone">WhatsApp do paciente <span style="font-weight:400;text-transform:none;color:var(--text-muted);">(opcional)</span></label>
+    <input type="tel" id="plan-patient-phone" class="form-control" inputmode="tel" maxlength="20" placeholder="(79) 99999-9999" />
+    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">🔒 Só você vê. Com o número, o WhatsApp já abre na conversa do paciente.</div>
+  </div>
   <div class="divider"></div>
   <div id="plan-exercises-list" style="margin-bottom:16px;">
     <p class="text-muted" style="font-size:13px;text-align:center;padding:20px 0;">Selecione exercícios na biblioteca para adicionar ao plano.</p>
@@ -778,6 +783,7 @@
     <div class="alert alert-success">Link gerado com sucesso!</div>
     <input type="text" id="plan-link-input" class="form-control" readonly style="font-size:12px;" />
     <a id="plan-whats-btn" class="btn w-full mt-2" href="#" target="_blank" rel="noopener" style="background:#25D366;color:#fff;justify-content:center;text-decoration:none;">🟢 Enviar pelo WhatsApp</a>
+    <a id="plan-email-btn" class="btn btn-secondary w-full mt-2 hidden" href="#" style="justify-content:center;text-decoration:none;">✉️ Enviar por e-mail</a>
     <button class="btn btn-secondary w-full mt-2" onclick="copyPlanLink()">📋 Copiar Link</button>
   </div>
 </div>

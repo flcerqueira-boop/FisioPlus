@@ -224,6 +224,31 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
     }
 
+    // ─── Contato do paciente (telefone e e-mail) ─────────────────────────
+    // Fica FORA de patients/{id}, que abre pelo link do MQ. Só o profissional
+    // dono lê e grava. O ID começa com o uid do dono: "<uid>_<pacienteId>"
+    // (paciente do cadastro) ou "<uid>_plano_<planoId>" (uso rápido).
+    function contactOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['profId', 'patientId', 'planId', 'phone', 'email', 'updatedAt'])
+        && shortString(d.get('phone', ''), 30)
+        && shortString(d.get('email', ''), 120)
+        && shortString(d.get('patientId', ''), 64)
+        && shortString(d.get('planId', ''), 64)
+        && shortString(d.get('updatedAt', ''), 40);
+    }
+    match /contacts/{id} {
+      allow read, delete: if signedIn() && resource.data.profId == request.auth.uid;
+      allow create: if isApproved()
+        && request.resource.data.profId == request.auth.uid
+        && id.matches(request.auth.uid + '_.+')
+        && contactOk();
+      allow update: if signedIn()
+        && resource.data.profId == request.auth.uid
+        && request.resource.data.profId == request.auth.uid
+        && contactOk();
+    }
+
     // Qualquer coleção não listada acima fica fechada.
     match /{document=**} {
       allow read, write: if false;

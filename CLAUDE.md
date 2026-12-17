@@ -60,20 +60,30 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
 - **LGPD:** o link de questionário do MQ abre `patients/{id}` sem login
   (`allow get: if true`). Por isso o cadastro guarda **só identificação
   simples**: nome, idade, sexo e condição. Nada de telefone, endereço ou
-  evolução clínica no documento do paciente.
+  evolução clínica no documento do paciente (o telefone fica em `contacts`,
+  ver abaixo).
 
-### Contato do paciente (decidido em 17/12/2026, **NÃO FAZER AINDA**)
+### Contato do paciente (feito em 17/12/2026, branch `claude/telefone-paciente`)
 
-- Hoje o WhatsApp do plano abre sem número (`wa.me/?text=`): o profissional
-  escolhe o contato na agenda.
-- Decisão do dono: **opção 2**. Telefone e e-mail num cadastro de contato
-  **separado e protegido** (só o profissional dono lê, ex.: coleção própria
-  owner-only). Nunca no `patients/{id}`, que abre pelo link do MQ.
-  - O botão do WhatsApp abre direto a conversa (`wa.me/55<número>?text=`).
-  - Botão "Enviar por e-mail" (`mailto:` com a mensagem pronta).
-  - Precisa de regra nova no Firestore (o dono publica antes).
-- Ainda a combinar: telefone opcional (sugestão) ou obrigatório; campo de
-  telefone também no uso rápido (plano sem cadastro).
+- Decisão do dono: **opção 2**, telefone **opcional**, também no **uso rápido**.
+- Coleção `contacts/{id}`, só o profissional dono lê e grava (regra
+  `contactOk`). Nunca no `patients/{id}` (abre pelo link do MQ) nem no
+  `plans/{id}` (abre pelo link do plano).
+  - `<uid>_<pacienteId>`: `{ profId, patientId, phone (só dígitos), email, updatedAt }`
+    — campos "WhatsApp / telefone" e "E-mail" no cadastro (`fp-pacientes.js`).
+  - `<uid>_plano_<planoId>`: `{ profId, planId, phone, updatedAt }` — campo
+    "WhatsApp do paciente (opcional)" no painel do plano, quando o plano não
+    está ligado ao cadastro. Plano ligado grava no contato do paciente.
+  - Busca: primeiro o contato do paciente, depois o do plano.
+  - Excluir plano apaga o contato do plano. Exportar meus dados inclui
+    telefone e e-mail.
+- Com número, o WhatsApp abre direto (`wa.me/55<número>?text=`); sem
+  número, abre para escolher o contato. Botão "E-mail" (`mailto:`) aparece
+  só quando há e-mail (painel do plano, lista de planos, linha do tempo).
+- `contatosApi` (fp-pacientes.js) lê todos os contatos numa consulta e
+  guarda na memória, para o WhatsApp abrir no mesmo toque (sem bloqueio de
+  pop-up).
+- Teste: `telefone.mjs` (26) e regras em `test.mjs`.
 
 ### Meu perfil (identidade do profissional)
 

@@ -10,6 +10,8 @@
 //  Atenção (LGPD): o link de questionário do MQ abre o registro do paciente
 //  pelo ID. Por isso aqui só ficam dados de identificação simples — nada de
 //  telefone, endereço ou evolução clínica.
+//  Telefone e e-mail (opcionais) ficam em OUTRA coleção, "contacts", que só
+//  o profissional dono lê (contatosApi, abaixo).
 //
 //  Uso:
 //    import { pacientesApi, abrirPainel, montarPainel } from "/fp-pacientes.js";
@@ -17,7 +19,7 @@
 //    abrirPainel({ api, modo: "escolher", onEscolher: (p) => ... });
 // ════════════════════════════════════════════════════════════════════════
 import {
-  collection, doc, getDocs, addDoc, updateDoc, query, where
+  collection, doc, getDocs, addDoc, updateDoc, setDoc, deleteDoc, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ─── utilidades ──────────────────────────────────────────────────────────
@@ -52,6 +54,75 @@ export function resumo(p) {
   return partes.join(" · ");
 }
 
+// ─── contato (telefone / e-mail) ─────────────────────────────────────────
+// Só dígitos. Aceita com DDD (10–11 dígitos) ou com DDI (12–15).
+export function telefoneLimpo(v) { return String(v || "").replace(/\D/g, ""); }
+export function telefoneOk(v) { const d = telefoneLimpo(v); return !d || (d.length >= 10 && d.length <= 15); }
+export function emailOk(v) { const t = String(v || "").trim(); return !t || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t); }
+export function telefoneLabel(v) {
+  const d = telefoneLimpo(v);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return d;
+}
+// Link do WhatsApp: com número abre direto a conversa; sem número, o
+// profissional escolhe o contato na agenda.
+export function whatsUrl(telefone, texto) {
+  let d = telefoneLimpo(telefone);
+  if (d.length === 10 || d.length === 11) d = "55" + d;
+  const n = d.length >= 12 && d.length <= 15 ? d : "";
+  return `https://wa.me/${n}?text=${encodeURIComponent(texto || "")}`;
+}
+export function emailUrl(email, assunto, texto) {
+  return `mailto:${encodeURIComponent(String(email || "").trim())}?subject=${encodeURIComponent(assunto || "")}&body=${encodeURIComponent(texto || "")}`;
+}
+
+const CCACHE = new Map(); // uid → Map(id → contato)
+export function contatosApi(db, uid) {
+  const col = collection(db, "contacts");
+  const idPac = (pid) => `${uid}_${pid}`;
+  const idPlano = (planId) => `${uid}_plano_${planId}`;
+  async function gravar(id, extra, dados) {
+    const mapa = await api.todos();
+    const phone = telefoneLimpo(dados.phone), email = String(dados.email || "").trim();
+    if (!phone && !email) {
+      if (mapa.has(id)) { await deleteDoc(doc(db, "contacts", id)); mapa.delete(id); }
+      return null;
+    }
+    const c = { profId: uid, ...extra, phone, email, updatedAt: new Date().toISOString() };
+    await setDoc(doc(db, "contacts", id), c);
+    mapa.set(id, c);
+    return c;
+  }
+  const api = {
+    // Todos os contatos do profissional (uma leitura, guardada na memória).
+    async todos(forcar = false) {
+      if (!forcar && CCACHE.has(uid)) return CCACHE.get(uid);
+      let mapa = new Map();
+      try {
+        const snap = await getDocs(query(col, where("profId", "==", uid)));
+        snap.docs.forEach((d) => mapa.set(d.id, d.data()));
+      } catch (e) { console.warn("contatos:", e.code || e); }
+      CCACHE.set(uid, mapa);
+      return mapa;
+    },
+    // Já carregado (para abrir o WhatsApp no mesmo toque, sem esperar).
+    jaCarregado(pid, planId) {
+      const m = CCACHE.get(uid); if (!m) return null;
+      return (pid && m.get(idPac(pid))) || (planId && m.get(idPlano(planId))) || null;
+    },
+    async doPaciente(pid) { return (await api.todos()).get(idPac(pid)) || null; },
+    async doPlano(planId, pid) { await api.todos(); return api.jaCarregado(pid, planId); },
+    salvarDoPaciente: (pid, dados) => gravar(idPac(pid), { patientId: pid }, dados),
+    salvarDoPlano: (planId, dados) => gravar(idPlano(planId), { planId }, dados),
+    async excluirDoPlano(planId) {
+      const m = await api.todos(), id = idPlano(planId);
+      if (m.has(id)) { await deleteDoc(doc(db, "contacts", id)); m.delete(id); }
+    }
+  };
+  return api;
+}
+
 // ─── dados ───────────────────────────────────────────────────────────────
 const CACHE = new Map(); // uid → { lista, at }
 const TTL = 2 * 60 * 1000;
@@ -64,6 +135,7 @@ export function pacientesApi(db, uid) {
   const ordenar = (l) => l.sort((x, y) => normalizar(x.name).localeCompare(normalizar(y.name)));
   return {
     uid,
+    contatos: contatosApi(db, uid),
     async listar(forcar = false) {
       const c = CACHE.get(uid);
       if (!forcar && c && Date.now() - c.at < TTL) return c.lista;
@@ -209,6 +281,7 @@ export function montarPainel(container, opts) {
 
   function htmlForm(p) {
     const v = p || { name: "", age: "", gender: "F", condition: "" };
+    const ct = st.contato || {};
     return `
       <button class="fpp-back" data-a="voltar">‹ Voltar à lista</button>
       <div class="fpp-err" data-err hidden></div>
@@ -219,7 +292,10 @@ export function montarPainel(container, opts) {
           <option value="F" ${v.gender !== "M" ? "selected" : ""}>Feminino</option>
           <option value="M" ${v.gender === "M" ? "selected" : ""}>Masculino</option></select></div>
         <div class="full"><label>Condição / queixa principal</label><input class="fpp-input" data-c="condition" maxlength="120" value="${esc(v.condition)}" placeholder="Ex.: LCA E — 6 meses PO"></div>
+        <div><label>WhatsApp / telefone</label><input class="fpp-input" data-c="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(telefoneLabel(ct.phone))}" placeholder="(79) 99999-9999"></div>
+        <div><label>E-mail</label><input class="fpp-input" data-c="email" type="email" inputmode="email" maxlength="120" value="${esc(ct.email || "")}" placeholder="opcional"></div>
       </div>
+      <div class="fpp-note" style="margin-top:8px">🔒 Telefone e e-mail são opcionais e protegidos: só você vê. Não aparecem no link do paciente nem no questionário.</div>
       <div class="fpp-note" style="margin-top:8px">Guarde aqui só a identificação. Evolução e dados clínicos ficam nas ferramentas.</div>
       <div class="fpp-actions">
         <button class="fpp-btn" data-a="salvar">${p ? "Salvar alterações" : (modo === "escolher" ? "Cadastrar e usar" : "Cadastrar paciente")}</button>
@@ -239,12 +315,24 @@ export function montarPainel(container, opts) {
 
   function lerForm() {
     const g = (c) => container.querySelector(`[data-c="${c}"]`).value;
-    return { name: g("name"), age: g("age"), gender: g("gender"), condition: g("condition") };
+    return { name: g("name"), age: g("age"), gender: g("gender"), condition: g("condition"), phone: g("phone").trim(), email: g("email").trim() };
   }
   function mostrarErro(m) { const e = container.querySelector("[data-err]"); e.textContent = m; e.hidden = false; }
 
-  function abrirDetalhe(p) { st.tela = "form"; st.atual = p; st.msg = ""; render(); container.scrollTop = 0; }
-  function abrirLista(msg) { st.tela = "lista"; st.atual = null; st.msg = msg || ""; render(); }
+  async function abrirDetalhe(p) {
+    st.contato = null;
+    try { st.contato = p && api.contatos ? await api.contatos.doPaciente(p.id) : null; } catch (e) {}
+    st.tela = "form"; st.atual = p; st.msg = ""; render(); container.scrollTop = 0;
+  }
+  function abrirLista(msg) { st.tela = "lista"; st.atual = null; st.contato = null; st.msg = msg || ""; render(); }
+  // Grava telefone/e-mail só se mudou. Devolve "" ou um aviso.
+  async function salvarContato(pid, d) {
+    if (!api.contatos) return "";
+    const antes = st.contato || {};
+    if (telefoneLimpo(antes.phone) === telefoneLimpo(d.phone) && (antes.email || "") === d.email) return "";
+    try { await api.contatos.salvarDoPaciente(pid, d); return ""; }
+    catch (e) { console.error(e); return " Atenção: o telefone/e-mail não foi salvo."; }
+  }
 
   container.addEventListener("input", (e) => {
     if (e.target.hasAttribute("data-busca")) { st.busca = e.target.value; st.msg = ""; render(); }
@@ -261,23 +349,30 @@ export function montarPainel(container, opts) {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (!a) return;
     if (a === "recarregar") { lista = null; render(); carregar(true); }
-    if (a === "novo") { st.tela = "form"; st.atual = null; render(); container.querySelector('[data-c="name"]').value = st.busca; container.querySelector('[data-c="name"]').focus(); }
+    if (a === "novo") { st.tela = "form"; st.atual = null; st.contato = null; render(); container.querySelector('[data-c="name"]').value = st.busca; container.querySelector('[data-c="name"]').focus(); }
     if (a === "voltar") abrirLista();
     if (a === "usar") opts.onEscolher?.(st.atual);
     if (a === "salvar") {
       const d = lerForm();
       if (!d.name.trim()) return mostrarErro("Informe o nome do paciente.");
+      if (!telefoneOk(d.phone)) return mostrarErro("Telefone inválido. Use o DDD, por exemplo (79) 99999-9999.");
+      if (!emailOk(d.email)) return mostrarErro("E-mail inválido.");
       const btn = e.target.closest("button"); btn.disabled = true;
       try {
         if (st.atual) {
-          await api.atualizar(st.atual.id, d); lista = await api.listar();
+          const { phone, email, ...ident } = d;
+          await api.atualizar(st.atual.id, ident);
+          const aviso = await salvarContato(st.atual.id, d);
+          lista = await api.listar();
           opts.aoMudar?.();
-          abrirLista("Paciente atualizado.");
+          abrirLista("Paciente atualizado." + aviso);
         } else {
-          const p = await api.criar(d); lista = await api.listar();
+          const p = await api.criar(d);
+          const aviso = await salvarContato(p.id, d);
+          lista = await api.listar();
           opts.aoMudar?.();
           if (modo === "escolher") { opts.onEscolher?.(p); return; }
-          st.busca = ""; abrirLista(`${p.name} cadastrado(a).`);
+          st.busca = ""; abrirLista(`${p.name} cadastrado(a).` + aviso);
         }
       } catch (err) { console.error(err); btn.disabled = false; mostrarErro("Não foi possível salvar. Verifique a internet e tente de novo."); }
     }

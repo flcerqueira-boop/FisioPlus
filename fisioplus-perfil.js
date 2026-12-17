@@ -102,7 +102,8 @@
   }
 
   /* ─── Enviar o plano pelo WhatsApp (o profissional escolhe o contato) ── */
-  // Não guarda telefone: abre o WhatsApp com a mensagem pronta.
+  // Sem número: abre o WhatsApp com a mensagem pronta e o profissional
+  // escolhe o contato. Com o telefone do paciente, ver whatsUrl em fp-pacientes.js.
   function planMessage(patientName, link, profName) {
     const first = String(patientName || "").trim().split(/\s+/)[0] || "";
     return `Olá${first ? ", " + first : ""}! 👋\n\nSeu plano de exercícios domiciliares está pronto. É só abrir o link:\n${link}\n\nToque em cada exercício para ver a foto e como fazer. Qualquer dúvida, me chame.` +
