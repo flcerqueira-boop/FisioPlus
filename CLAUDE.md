@@ -162,6 +162,16 @@ dono antes de publicar):
 6. números de uso no painel admin.
 Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
 
+## Pendências anotadas pelo dono (NÃO FAZER AINDA)
+
+- **Exercícios lento** (17/12/2026): o módulo demora para abrir os
+  exercícios. Investigar (biblioteca carregada de uma vez? imagens grandes?).
+- **Tela do admin nos Exercícios** (17/12/2026): hoje, logado como admin, o
+  módulo de Exercícios mostra informações de administração que já existem no
+  painel admin (link "DESENVOLVIDO POR…" no rodapé do hub). Deixar a tela do
+  admin **exatamente igual à dos profissionais**, só com **um botão extra:
+  "Adicionar exercício"**.
+
 ## Arquitetura (resumo técnico)
 
 - Site estático no **GitHub Pages**: repositório `flcerqueira-boop/FisioPlus`,
