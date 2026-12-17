@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fisioplus-v20";
+const CACHE_VERSION = "fisioplus-v21";
 const STATIC_ASSETS = [
   "/",
   "/index.html",

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dinamometria | Fisio+ by OrtoFlix</title>
+<meta name="description" content="Dinamometria manual, por tração e de preensão: simetria entre lados, força normalizada pelo peso e razões musculares.">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinamometria">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fisioplus.css">
+<script src="/fisioplus-perfil.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0; background:var(--fp-bg); color:var(--fp-text); font-family:var(--fp-font-body); font-size:16px; line-height:1.55; padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-family:var(--fp-font-title); line-height:1.15; margin:0}
+button,input,select,textarea{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--fp-accent); outline-offset:2px; border-radius:6px}
+.wrap{max-width:720px; margin:0 auto; padding:0 20px 60px}
+.brand{display:flex; flex-direction:column; gap:3px}
+.brand-row{display:flex; align-items:center; gap:6px}
+.brand-row img{width:24px; height:24px}
+.pac-pick{display:inline-block;margin-top:6px;background:none;border:0;padding:2px 0;color:var(--fp-accent);font-size:13px;cursor:pointer;font-weight:600}
+@media print{.pac-pick,[data-pacientes]{display:none!important}}
+.back{background:none; border:0; padding:8px 0; margin-top:10px; color:var(--fp-text-muted); cursor:pointer; font-weight:500}
+.back:hover{color:var(--fp-text)}
+[hidden]{display:none !important}
+
+/* Início */
+.hero{padding:26px 0 4px}
+.hero h1{font-size:clamp(2rem,7vw,2.8rem); font-weight:800; letter-spacing:-.02em; max-width:15ch}
+.hero p{color:var(--fp-text-muted); margin:12px 0 0; max-width:54ch}
+.modules{margin:24px 0; border-top:1px solid var(--fp-border)}
+.module{display:grid; grid-template-columns:auto 1fr auto; gap:4px 14px; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--fp-border); padding:18px 4px; cursor:pointer; align-items:center}
+.module .ic{grid-row:1/3; width:44px; height:44px; border-radius:12px; background:var(--fp-accent-soft); display:flex; align-items:center; justify-content:center; font-size:20px}
+.module h2{font-size:1.15rem; font-weight:700}
+.module p{grid-column:2; margin:0; color:var(--fp-text-muted); font-size:.92rem}
+.module .chev{grid-row:1/3; grid-column:3; font-size:1.6rem; color:var(--fp-text-muted)}
+.module:hover h2{color:var(--fp-accent)}
+.module .done{font-size:.75rem; font-weight:700; color:var(--fp-success); margin-left:6px; font-family:var(--fp-font-body)}
+
+/* Títulos e textos */
+.view-head{padding:6px 0 4px}
+.view-head h1{font-size:clamp(1.6rem,5.5vw,2.1rem); font-weight:800; letter-spacing:-.01em}
+.view-head p{color:var(--fp-text-muted); margin:8px 0 0; max-width:58ch}
+.section-title{font-size:1.02rem; font-weight:700; margin:26px 0 8px}
+.hint{font-size:.82rem; color:var(--fp-text-muted); margin:6px 0 0}
+
+/* Formulários */
+.fields{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 4px}
+.field{display:flex; flex-direction:column; gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:.82rem; font-weight:500; color:var(--fp-text-muted)}
+.field input,.field select{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:10px 12px; min-height:46px; width:100%; outline:none}
+.field input:focus,.field select:focus{border-color:var(--fp-accent)}
+
+/* Cartão de teste */
+.test{background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:var(--fp-radius-lg); padding:16px; margin:14px 0}
+.test h3{font-size:1.05rem; font-weight:700}
+.test .desc{color:var(--fp-text-muted); font-size:.88rem; margin:4px 0 12px}
+.trials{display:grid; grid-template-columns:minmax(92px,1.3fr) repeat(var(--n),minmax(0,1fr)) minmax(56px,.9fr); gap:6px; align-items:center}
+.trials .h{font-size:.72rem; font-weight:700; color:var(--fp-text-muted); text-transform:uppercase; letter-spacing:.04em; text-align:center}
+.trials .h:first-child{text-align:left}
+.trials .side{font-size:.86rem; font-weight:600; line-height:1.2}
+.trials .side small{display:block; font-weight:400; color:var(--fp-text-muted); font-size:.74rem}
+.trials input{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:8px; padding:9px 6px; min-height:44px; width:100%; text-align:center; outline:none; font-variant-numeric:tabular-nums}
+.trials input:focus{border-color:var(--fp-accent)}
+.trials .val{text-align:center; font-weight:700; font-variant-numeric:tabular-nums; font-size:.95rem}
+.trials .val small{display:block; font-weight:400; color:var(--fp-text-muted); font-size:.7rem}
+
+/* Resultado */
+.res{margin-top:14px; padding-top:12px; border-top:1px dashed var(--fp-border)}
+.res-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.res-big{font-family:var(--fp-font-title); font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums}
+.res-big small{font-family:var(--fp-font-body); font-size:.8rem; font-weight:500; color:var(--fp-text-muted); margin-right:6px}
+.pill{display:inline-block; font-size:.78rem; font-weight:700; padding:4px 10px; border-radius:999px}
+.pill.ok{background:var(--fp-success-soft); color:var(--fp-success)}
+.pill.warn{background:var(--fp-warning-soft); color:var(--fp-warning)}
+.pill.bad{background:var(--fp-danger-soft); color:var(--fp-danger)}
+.pill.na{background:var(--fp-surface2); color:var(--fp-text-muted)}
+.bar{position:relative; height:10px; background:var(--fp-surface2); border-radius:6px; margin:12px 0 22px}
+.bar i{position:absolute; left:0; top:0; bottom:0; border-radius:6px}
+.bar i.ok{background:var(--fp-success)} .bar i.warn{background:var(--fp-warning)} .bar i.bad{background:var(--fp-danger)}
+.bar .mark{position:absolute; top:-4px; width:2px; height:18px; background:var(--fp-text)}
+.bar .mark span{position:absolute; top:19px; left:50%; transform:translateX(-50%); font-size:.68rem; color:var(--fp-text-muted); white-space:nowrap}
+.bar .mark.lo span{left:auto; right:4px; transform:none}
+.bar .mark.hi span{left:4px; transform:none}
+.flags{margin:10px 0 0; padding:0; list-style:none}
+.flags li{font-size:.88rem; padding:6px 0 6px 22px; position:relative}
+.flags li::before{position:absolute; left:0; top:6px}
+.flags li.ok::before{content:"✓"; color:var(--fp-success); font-weight:700}
+.flags li.warn::before{content:"!"; color:var(--fp-warning); font-weight:800; left:5px}
+.flags li.bad::before{content:"✕"; color:var(--fp-danger); font-weight:700}
+
+/* Y-Balance: tabela de resumo */
+.tbl{width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 6px; border-bottom:1px solid var(--fp-border); text-align:center}
+.tbl th{font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--fp-text-muted); font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl td.flag-bad{color:var(--fp-danger); font-weight:700}
+.tbl td.flag-warn{color:var(--fp-warning); font-weight:700}
+
+/* Protocolo */
+.howto{background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:14px; padding:12px 16px; margin:16px 0}
+.howto summary{font-weight:700; cursor:pointer}
+.howto ol,.howto ul{margin:10px 0 0; padding-left:20px}
+.howto li{margin:6px 0; font-size:.92rem}
+.howto p{font-size:.88rem; color:var(--fp-text-muted); margin:10px 0 0}
+
+/* Ações */
+.actions{display:flex; flex-wrap:wrap; gap:10px; margin:22px 0}
+.btn{border:0; border-radius:var(--fp-radius); padding:13px 20px; font-family:var(--fp-font-title); font-weight:700; cursor:pointer; background:var(--fp-accent); color:var(--fp-on-accent); text-decoration:none; display:inline-block; text-align:center}
+.btn:hover{background:var(--fp-accent-hover)}
+.btn.ghost{background:transparent; color:var(--fp-text); border:1px solid var(--fp-border)}
+.btn.ghost:hover{border-color:var(--fp-accent)}
+.btn.danger{background:transparent; color:var(--fp-danger); border:1px solid var(--fp-border)}
+
+/* Relatório */
+.report-meta{display:flex; flex-wrap:wrap; gap:4px 18px; color:var(--fp-text-muted); font-size:.9rem; margin-top:10px}
+.verdict{border-radius:var(--fp-radius-lg); padding:16px 18px; margin:18px 0}
+.verdict.ok{background:var(--fp-success-soft); border:1px solid var(--fp-success)}
+.verdict.bad{background:var(--fp-danger-soft); border:1px solid var(--fp-danger)}
+.verdict.na{background:var(--fp-surface); border:1px solid var(--fp-border)}
+.verdict h2{font-size:1.15rem}
+.verdict p{margin:6px 0 0; font-size:.92rem}
+.disclaimer{font-size:.8rem; color:var(--fp-text-muted); margin-top:18px}
+.refs{font-size:.76rem; color:var(--fp-text-muted); margin-top:10px}
+.refs li{margin:3px 0}
+.print-only{display:none}
+.empty{color:var(--fp-text-muted); padding:8px 0}
+.ligado{margin:10px 0 0; font-size:.85rem; background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.3); border-radius:10px; padding:8px 12px}
+.ligado .salvo{color:var(--fp-success,#22c55e); font-weight:700}
+.lnk{background:none; border:0; color:var(--fp-text-muted); text-decoration:underline; cursor:pointer; font:inherit; padding:0 2px}
+.tbl td.melhor{color:var(--fp-success,#22c55e)}
+.tbl th.atual{color:var(--fp-accent)}
+
+.auth{max-width:440px; margin:40px auto 0}
+.auth h1{font-size:clamp(1.7rem,6vw,2.2rem); font-weight:800}
+.auth p{color:var(--fp-text-muted)}
+
+.toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--fp-text); color:var(--fp-bg); padding:10px 18px; border-radius:999px; font-size:.9rem; z-index:60; opacity:0; pointer-events:none; transition:opacity .2s; box-shadow:var(--fp-shadow)}
+.toast.show{opacity:1}
+
+@media (max-width:420px){
+  .trials{grid-template-columns:minmax(78px,1.1fr) repeat(var(--n),minmax(0,1fr)) minmax(50px,.8fr); gap:5px}
+  .trials input{padding:9px 2px; font-size:.95rem}
+  .fields{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff; color:#000; font-size:11pt}
+  .fp-header,.back,.actions,.no-print,.toast{display:none !important}
+  .wrap{max-width:none; padding:0}
+  .print-only{display:block}
+  .test,.verdict,.howto{break-inside:avoid; background:#fff !important; border-color:#999 !important}
+  .pill{border:1px solid currentColor}
+  .bar{border:1px solid #999}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<header class="fp-header">
+  <div class="fp-header-in">
+    <div class="brand">
+      <div class="brand-row">
+        <img src="/logo-mark.png" alt="">
+        <span class="fp-logo">Fisio<b>+</b></span>
+        <span style="color:var(--fp-text-muted);font-size:10px;">by OrtoFlix</span>
+      </div>
+      <div class="fp-module-name">Dinamometria</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="fp-back" type="button" data-pacientes>👥 Pacientes</button>
+      <a class="fp-back" href="/">← Voltar</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <button class="back" id="backBtn" hidden>‹ Início</button>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const app = $("#app");
+const esc = (v) => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const num = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".").trim()); return Number.isFinite(n) && n > 0 ? n : null; };
+const fmt = (n, d = 1) => n == null ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const mean = (arr) => { const v = (arr || []).map(num).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const best = (arr) => { const v = (arr || []).map(num).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
+const hoje = () => new Date().toLocaleDateString("pt-BR");
+const r1 = (n) => n == null ? null : Math.round(n * 10) / 10;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+
+/* =========================================================
+   MOVIMENTOS, RAZÕES E PROTOCOLOS
+   ========================================================= */
+const REGIOES = [
+  { k: "quadril", nome: "Quadril", ic: "🦵", movs: [
+      { k: "qua_flex", nome: "Flexão" }, { k: "qua_ext", nome: "Extensão" },
+      { k: "qua_abd", nome: "Abdução" }, { k: "qua_adu", nome: "Adução" },
+      { k: "qua_ri", nome: "Rotação interna" }, { k: "qua_re", nome: "Rotação externa" }],
+    razoes: [
+      { a: "qua_adu", b: "qua_abd", nome: "Adução / Abdução", corte: 80, ref: "Abaixo de 80% foi associado a maior risco de estiramento dos adutores (Tyler et al., 2001)." },
+      { a: "qua_re", b: "qua_ri", nome: "Rotação externa / interna" },
+      { a: "qua_ext", b: "qua_flex", nome: "Extensão / Flexão" }],
+    proto: [
+      "Abdução: decúbito lateral ou supino, quadril neutro; aparelho na face lateral, ~5 cm acima do maléolo lateral (ou do epicôndilo, se joelho dolorido).",
+      "Adução: supino; aparelho na face medial, mesma altura da abdução.",
+      "Flexão: sentado, quadril e joelho a 90°; aparelho na face anterior da coxa, logo acima da patela.",
+      "Extensão: prono, joelho a 90°; aparelho na face posterior da coxa, logo acima da fossa poplítea.",
+      "Rotações: sentado, quadril e joelho a 90°; aparelho ~5 cm acima do maléolo (medial para RE, lateral para RI)."] },
+  { k: "joelho", nome: "Joelho", ic: "🦿", movs: [
+      { k: "joe_ext", nome: "Extensão (quadríceps)" }, { k: "joe_flx", nome: "Flexão (isquiotibiais)" }],
+    razoes: [{ a: "joe_flx", b: "joe_ext", nome: "Isquiotibiais / Quadríceps (I/Q)" }],
+    proto: [
+      "Extensão: sentado na maca, joelho entre 60° e 90° de flexão; aparelho na face anterior da tíbia, ~5 cm acima do maléolo. Com o manual, prefira fixar com fita (a força do quadríceps costuma superar a do avaliador).",
+      "Flexão: sentado (mesmo ângulo) ou prono a 90°; aparelho na face posterior da perna, na mesma altura."] },
+  { k: "tornozelo", nome: "Tornozelo", ic: "🦶", movs: [
+      { k: "tor_fp", nome: "Flexão plantar" }, { k: "tor_df", nome: "Dorsiflexão" },
+      { k: "tor_inv", nome: "Inversão" }, { k: "tor_ev", nome: "Eversão" }],
+    razoes: [
+      { a: "tor_inv", b: "tor_ev", nome: "Inversão / Eversão" },
+      { a: "tor_df", b: "tor_fp", nome: "Dorsiflexão / Flexão plantar" }],
+    proto: [
+      "Supino ou sentado, tornozelo em posição neutra (0°), joelho estendido para flexão plantar de gastrocnêmio.",
+      "Flexão plantar: aparelho na planta, sob as cabeças dos metatarsos. A força é alta: use fita/célula de carga fixa sempre que possível.",
+      "Dorsiflexão: aparelho no dorso do pé, logo proximal às cabeças dos metatarsos.",
+      "Inversão / eversão: aparelho na borda medial / lateral do pé, na altura do 1º / 5º metatarso."] },
+  { k: "ombro", nome: "Ombro", ic: "💪", movs: [
+      { k: "omb_flex", nome: "Flexão" }, { k: "omb_abd", nome: "Abdução" },
+      { k: "omb_ri", nome: "Rotação interna" }, { k: "omb_re", nome: "Rotação externa" }],
+    razoes: [{ a: "omb_re", b: "omb_ri", nome: "Rotação externa / interna (RE/RI)" }],
+    proto: [
+      "Rotações: sentado ou supino, cotovelo a 90°, ombro a 0° (rolo entre braço e tronco) ou a 90° de abdução. Aparelho ~2 cm proximal ao punho (dorsal para RE, ventral para RI).",
+      "Abdução: no plano da escápula (~30° à frente), braço a 90°; aparelho proximal ao cotovelo.",
+      "Flexão: braço a 90° de flexão, cotovelo estendido; aparelho proximal ao punho ou ao cotovelo (mantenha o mesmo nas reavaliações)."] },
+  { k: "preensao", nome: "Preensão manual", ic: "✊", movs: [{ k: "pre", nome: "Preensão manual" }], razoes: [],
+    proto: [
+      "Posição padrão (ASHT): sentado, ombro aduzido e neutro, cotovelo a 90°, antebraço e punho neutros.",
+      "Segunda posição da empunhadura do dinamômetro (tipo Jamar), salvo outra indicação.",
+      "3 tentativas por lado, alternando os lados, com ~1 min de descanso. A ASHT recomenda usar a média das 3."] }
+];
+const MOVS = Object.fromEntries(REGIOES.flatMap((r) => r.movs.map((m) => [m.k, { ...m, reg: r }])));
+const UNIDADES = { kgf: { nome: "kgf", paraKgf: 1 }, N: { nome: "N", paraKgf: 1 / 9.80665 }, lbf: { nome: "lbf", paraKgf: 0.45359237 } };
+const APARELHOS = ["Dinamômetro manual", "Tração / célula de carga", "Preensão manual", "Outro"];
+const LSI_OK = 90, LSI_LIM = 85;
+const STATUS_TXT = { ok: "Atende (≥ 90%)", warn: "Não atende (85–89%)", bad: "Não atende (< 85%)", na: "Incompleto" };
+
+/* =========================================================
+   DADOS (ficam neste aparelho até “Salvar na ficha”)
+   ========================================================= */
+const KEY = "fp_dina_v1";
+const blank = () => ({
+  paciente: { id: "", lado: "Direito", peso: "", contexto: "", data: hoje(), pid: "", nome: "" },
+  cfg: { unid: "kgf", metodo: "melhor", aparelho: APARELHOS[0] },
+  avalId: "",
+  m: {} // m[mov] = { D: ["","",""], E: ["","",""] }
+});
+let state;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null") || {}; const b = blank(); state = { ...b, ...s, paciente: { ...b.paciente, ...(s.paciente || {}) }, cfg: { ...b.cfg, ...(s.cfg || {}) }, m: s.m || {} }; } catch (_) { state = blank(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+const tent = (mov, lado) => { state.m[mov] = state.m[mov] || { D: ["", "", ""], E: ["", "", ""] }; return state.m[mov][lado]; };
+
+const semLado = () => state.paciente.lado === "Nenhum";
+const ladoAc = () => state.paciente.lado === "Esquerdo" ? "E" : "D";
+const ladoNa = () => ladoAc() === "D" ? "E" : "D";
+const NOME_LADO = { D: "Direito", E: "Esquerdo" };
+const unid = () => UNIDADES[state.cfg.unid] || UNIDADES.kgf;
+const peso = () => num(state.paciente.peso);
+const valor = (mov, lado) => (state.cfg.metodo === "media" ? mean : best)(state.m[mov]?.[lado]);
+const pctPeso = (v) => v == null || !peso() ? null : (v * unid().paraKgf) / peso() * 100;
+
+/* =========================================================
+   CÁLCULOS
+   LSI = acometido ÷ não acometido × 100.
+   Sem lado acometido: simetria = menor ÷ maior × 100.
+   ========================================================= */
+function movResult(mov){
+  const D = valor(mov, "D"), E = valor(mov, "E");
+  let lsi = null;
+  if (D != null && E != null) lsi = semLado() ? Math.min(D, E) / Math.max(D, E) * 100 : (ladoAc() === "D" ? D / E : E / D) * 100;
+  return { D, E, lsi, status: lsiStatus(lsi), pD: pctPeso(D), pE: pctPeso(E) };
+}
+function lsiStatus(lsi){
+  if (lsi == null) return "na";
+  if (lsi >= LSI_OK) return "ok";
+  if (lsi >= LSI_LIM) return "warn";
+  return "bad";
+}
+function razaoResult(rz){
+  const out = {};
+  ["D", "E"].forEach((l) => { const a = valor(rz.a, l), b = valor(rz.b, l); out[l] = a != null && b != null ? a / b * 100 : null; });
+  return out;
+}
+const movsFeitos = () => Object.keys(MOVS).filter((k) => { const r = movResult(k); return r.D != null || r.E != null; });
+
+/* =========================================================
+   COMPONENTES
+   ========================================================= */
+function ordemLados(){ return semLado() ? ["D", "E"] : [ladoNa(), ladoAc()]; }
+function tituloLado(l){
+  if (semLado()) return [NOME_LADO[l], `(${l})`];
+  return l === ladoAc() ? ["Acometido", `(${l})`] : ["Não acometido", `(${l})`];
+}
+function celVal(mov, lado){
+  const v = valor(mov, lado); if (v == null) return "—";
+  const p = pctPeso(v);
+  return `${fmt(v)}<small>${unid().nome}${p != null ? ` · ${fmt(p, 0)}% PC` : ""}</small>`;
+}
+function trialsGrid(mov){
+  const u = unid().nome;
+  const head = `<div class="h">Lado</div>${[1, 2, 3].map((i) => `<div class="h">${i}ª</div>`).join("")}<div class="h">${state.cfg.metodo === "media" ? "Média" : "Maior"}</div>`;
+  const row = (lado) => { const [t, sub] = tituloLado(lado); return `
+    <div class="side">${t}<small>${sub}</small></div>
+    ${[0, 1, 2].map((i) => `<input inputmode="decimal" aria-label="${esc(MOVS[mov].nome)} — ${t} ${sub} — tentativa ${i + 1} (${u})" data-t="${mov}.${lado}.${i}" value="${esc(tent(mov, lado)[i])}" placeholder="${u}">`).join("")}
+    <div class="val" data-out="${mov}.${lado}">${celVal(mov, lado)}</div>`; };
+  return `<div class="trials" style="--n:3">${head}${ordemLados().map(row).join("")}</div>`;
+}
+function lsiBar(lsi, status){
+  if (lsi == null) return "";
+  const max = 120, w = Math.min(lsi, max) / max * 100;
+  return `<div class="bar" aria-hidden="true"><i class="${status}" style="width:${w}%"></i>
+    <div class="mark lo" style="left:${LSI_LIM / max * 100}%"><span>85%</span></div>
+    <div class="mark hi" style="left:${LSI_OK / max * 100}%"><span>90%</span></div></div>`;
+}
+function movResHtml(mov){
+  const r = movResult(mov);
+  return `<div class="res-row"><div class="res-big"><small>${semLado() ? "Simetria" : "LSI"}</small>${r.lsi == null ? "—" : fmt(r.lsi) + "%"}</div>
+    <span class="pill ${r.status}">${STATUS_TXT[r.status]}</span></div>${lsiBar(r.lsi, r.status)}`;
+}
+function razoesHtml(reg){
+  if (!reg.razoes.length) return "";
+  const linhas = reg.razoes.map((rz) => {
+    const v = razaoResult(rz);
+    if (v.D == null && v.E == null) return "";
+    const cls = (x) => rz.corte && x != null && x < rz.corte ? "flag-warn" : "";
+    return `<tr><td>${rz.nome}</td><td class="${cls(v.D)}">${v.D == null ? "—" : fmt(v.D, 0) + "%"}</td><td class="${cls(v.E)}">${v.E == null ? "—" : fmt(v.E, 0) + "%"}</td></tr>`;
+  }).join("");
+  if (!linhas) return "";
+  const refs = reg.razoes.filter((rz) => rz.ref).map((rz) => `<p class="hint">${rz.ref}</p>`).join("");
+  return `<table class="tbl"><thead><tr><th>Razão</th><th>Direito</th><th>Esquerdo</th></tr></thead><tbody>${linhas}</tbody></table>${refs}
+    <p class="hint">Os valores de referência das razões variam com a posição, o ângulo e o tipo de contração; compare principalmente entre os lados e com as avaliações anteriores do mesmo paciente.</p>`;
+}
+
+function pacienteCard(){
+  const p = state.paciente, c = state.cfg;
+  return `<div class="fields">
+    <div class="field"><label for="pId">Paciente (iniciais)</label><input id="pId" maxlength="12" data-p="paciente.id" value="${esc(p.id)}" placeholder="Ex.: M.S.">
+      <button type="button" class="pac-pick" data-pac-escolher>👥 Escolher do cadastro</button></div>
+    <div class="field"><label for="pLado">Lado acometido</label>
+      <select id="pLado" data-p="paciente.lado">${[["Direito", "Direito"], ["Esquerdo", "Esquerdo"], ["Nenhum", "Nenhum (bilateral / preventivo)"]].map(([v, t]) => `<option value="${v}" ${p.lado === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div class="field"><label for="pPeso">Peso corporal (kg)</label><input id="pPeso" inputmode="decimal" maxlength="6" data-p="paciente.peso" value="${esc(p.peso)}" placeholder="Para normalizar (% PC)"></div>
+    <div class="field"><label for="pCtx">Contexto (opcional)</label><input id="pCtx" maxlength="80" data-p="paciente.contexto" value="${esc(p.contexto)}" placeholder="Ex.: LCA D — 6 meses PO"></div>
+  </div>
+  ${p.pid ? `<div class="ligado">🔗 Ligado ao cadastro: <b>${esc(p.nome || p.id)}</b>${state.avalId ? ` · <span class="salvo">salvo na ficha</span>` : ""} <button type="button" class="lnk" data-act="desligar">desligar</button></div>` : ""}
+  <h2 class="section-title">Aparelho e cálculo</h2>
+  <div class="fields">
+    <div class="field"><label for="cAp">Aparelho</label><select id="cAp" data-p="cfg.aparelho">${APARELHOS.map((a) => `<option ${c.aparelho === a ? "selected" : ""}>${a}</option>`).join("")}</select></div>
+    <div class="field"><label for="cUn">Unidade do aparelho</label><select id="cUn" data-p="cfg.unid">${Object.keys(UNIDADES).map((u) => `<option value="${u}" ${c.unid === u ? "selected" : ""}>${u}</option>`).join("")}</select></div>
+    <div class="field full"><label for="cMet">Valor de cada lado</label><select id="cMet" data-p="cfg.metodo"><option value="melhor" ${c.metodo !== "media" ? "selected" : ""}>Maior das 3 tentativas</option><option value="media" ${c.metodo === "media" ? "selected" : ""}>Média das 3 tentativas</option></select></div>
+  </div>
+  <p class="hint">Escolha a unidade antes de digitar: trocar depois só muda o rótulo, não converte os números. Use só as iniciais (ou escolha do cadastro). Os dados ficam neste aparelho até você tocar em “Salvar na ficha do paciente”.</p>`;
+}
+
+/* =========================================================
+   TELAS
+   ========================================================= */
+function viewHome(){
+  return `<section class="hero">
+      <h1>Força muscular, com números</h1>
+      <p>Dinamometria manual, por tração (célula de carga) e de preensão: maior ou média de 3 tentativas, índice de simetria entre os lados (LSI), força normalizada pelo peso e razões entre grupos musculares.</p>
+    </section>
+    <h2 class="section-title">Paciente</h2>
+    ${pacienteCard()}
+    <nav class="modules">
+      ${REGIOES.map((r) => { const n = r.movs.filter((m) => movResult(m.k).lsi != null).length;
+        return `<button class="module" data-go="${r.k}"><span class="ic">${r.ic}</span><h2>${r.nome} ${n ? `<span class="done">${n}/${r.movs.length}</span>` : ""}</h2><p>${r.movs.map((m) => m.nome).join(", ")}.</p><span class="chev">›</span></button>`; }).join("")}
+      <button class="module" data-go="relatorio"><span class="ic">📄</span><h2>Relatório</h2><p>Resumo, evolução e razões, para imprimir, salvar em PDF ou compartilhar.</p><span class="chev">›</span></button>
+    </nav>
+    <div class="actions"><button class="btn danger" data-act="novo">Novo paciente (limpar dados)</button></div>`;
+}
+
+function viewRegiao(reg){
+  const unico = reg.movs.length === 1;
+  return `<div class="view-head"><h1>${reg.nome}</h1>
+      <p>Registre até 3 tentativas de cada lado (${unid().nome}). O app usa a ${state.cfg.metodo === "media" ? "média" : "maior"} e calcula ${semLado() ? "a simetria entre os lados" : "o LSI do lado acometido em relação ao não acometido"}${peso() ? " e a força em % do peso corporal (PC)" : ""}.</p></div>
+    <details class="howto"><summary>Posições sugeridas</summary>
+      <ul>${reg.proto.map((t) => `<li>${t}</li>`).join("")}</ul>
+      <p>Comece pelo lado não acometido. Contração isométrica máxima de 3 a 5 s, com comando verbal padronizado e ~30 s de descanso. Escolha <b>make test</b> (o paciente empurra contra o aparelho parado) ou <b>break test</b> e mantenha o mesmo método, posição e ponto de apoio nas reavaliações.</p>
+    </details>
+    ${reg.movs.map((m) => `<section class="test"><h3>${unico ? "Força de preensão" : m.nome}</h3>
+      ${trialsGrid(m.k)}
+      <div class="res" data-res="${m.k}">${movResHtml(m.k)}</div></section>`).join("")}
+    ${reg.razoes.length ? `<section class="test"><h3>Razões entre grupos musculares</h3><p class="desc">Calculadas em cada lado com o valor usado (${state.cfg.metodo === "media" ? "média" : "maior"}).</p><div data-razoes="${reg.k}">${razoesHtml(reg) || `<p class="empty">Preencha os dois movimentos de uma razão para ver o resultado.</p>`}</div></section>` : ""}
+    <div class="actions"><button class="btn" data-go="relatorio">Ver relatório</button><button class="btn ghost" data-go="">Outras regiões</button></div>`;
+}
+
+function criterios(){
+  return movsFeitos().map((k) => ({ k, r: movResult(k) })).filter((x) => x.r.lsi != null)
+    .map((x) => ({ s: x.r.status, t: `${MOVS[x.k].reg.k === "preensao" ? "Preensão manual" : MOVS[x.k].reg.nome + " — " + MOVS[x.k].nome}: ${semLado() ? "simetria" : "LSI"} ${fmt(x.r.lsi)}%` }));
+}
+
+function viewRelatorio(){
+  const p = state.paciente, u = unid().nome;
+  const c = criterios();
+  const falhas = c.filter((x) => x.s !== "ok");
+  let verdict;
+  if (!c.length) verdict = `<div class="verdict na"><h2>Sem dados ainda</h2><p>Preencha os dois lados de pelo menos um movimento para gerar o resumo.</p></div>`;
+  else if (falhas.length) verdict = `<div class="verdict bad"><h2>${falhas.length} ${falhas.length === 1 ? "movimento abaixo de 90%" : "movimentos abaixo de 90%"}</h2><p>${falhas.map((f) => esc(f.t)).join("; ")}.</p></div>`;
+  else verdict = `<div class="verdict ok"><h2>${semLado() ? "Simetria" : "LSI"} ≥ 90% em todos os movimentos avaliados</h2><p>${c.length} ${c.length === 1 ? "movimento avaliado" : "movimentos avaliados"}.</p></div>`;
+  const temPeso = !!peso();
+  const lados = ordemLados();
+  const tabelas = REGIOES.map((reg) => {
+    const feitos = reg.movs.filter((m) => { const r = movResult(m.k); return r.D != null || r.E != null; });
+    if (!feitos.length) return "";
+    const rows = feitos.map((m) => {
+      const r = movResult(m.k);
+      const cel = (l) => { const v = r[l], pc = r["p" + l]; return `${fmt(v)}${temPeso && pc != null ? `<br><small>${fmt(pc, 0)}% PC</small>` : ""}`; };
+      return `<tr><td>${reg.movs.length === 1 ? "Preensão" : m.nome}</td>${lados.map((l) => `<td>${cel(l)}</td>`).join("")}<td class="${r.status === "bad" ? "flag-bad" : r.status === "warn" ? "flag-warn" : ""}"><b>${r.lsi == null ? "—" : fmt(r.lsi) + "%"}</b></td></tr>`;
+    }).join("");
+    const rz = razoesHtml(reg);
+    return `<section class="test"><h3>${reg.nome}</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Movimento</th>${lados.map((l) => `<th>${semLado() ? NOME_LADO[l] : l === ladoAc() ? "Acom." : "Não acom."} (${l})</th>`).join("")}<th>${semLado() ? "Simetria" : "LSI"}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${rz ? `<h3 style="font-size:.95rem;margin-top:14px">Razões</h3>${rz}` : ""}</section>`;
+  }).join("");
+  return `${perfil ? FPPerfil.headerHtml(perfil) : ""}<div class="view-head"><h1>Relatório de dinamometria</h1>
+      <div class="report-meta"><span>Data: ${esc(p.data || hoje())}</span>${p.id ? `<span>Paciente: ${esc(p.id)}</span>` : ""}<span>Lado acometido: ${esc(semLado() ? "nenhum" : p.lado)}</span>${temPeso ? `<span>Peso: ${fmt(peso())} kg</span>` : ""}<span>${esc(state.cfg.aparelho)} · ${u} · ${state.cfg.metodo === "media" ? "média" : "maior"} de 3</span>${p.contexto ? `<span>${esc(p.contexto)}</span>` : ""}</div></div>
+    ${verdict}
+    ${tabelas || `<p class="empty">Nenhum movimento preenchido.</p>`}
+    <p class="hint">Valores em ${u}${temPeso ? "; % PC = força (em kgf) ÷ peso corporal (kg) × 100" : ""}. ${semLado() ? "Simetria = menor ÷ maior × 100." : "LSI = acometido ÷ não acometido × 100."} Critério usual: ≥ 90%.</p>
+    <section class="test" id="comparacao" ${p.pid ? "" : "hidden"}><h3>Evolução</h3><p class="empty">Carregando avaliações anteriores…</p></section>
+    <div class="actions">
+      <button class="btn" data-act="salvar">💾 ${state.avalId ? "Atualizar na ficha do paciente" : "Salvar na ficha do paciente"}</button>
+      <button class="btn ghost" data-act="imprimir">Imprimir / salvar PDF</button>
+      <button class="btn ghost" data-act="compartilhar">Compartilhar resumo</button>
+      ${p.pid ? `<button class="btn ghost" data-act="reavaliar">Nova avaliação deste paciente</button>` : ""}
+    </div>
+    <p class="disclaimer">A dinamometria isométrica é confiável quando posição, ponto de apoio, comando verbal e método (make/break) são padronizados; no dinamômetro manual, a força do avaliador pode limitar grupos fortes (use fita ou célula de carga). Interprete junto com o quadro clínico, testes funcionais e o objetivo do paciente.</p>
+    <ul class="refs">
+      <li>Tyler TF, et al. The association of hip strength and flexibility with the incidence of adductor muscle strains in professional ice hockey players. Am J Sports Med. 2001;29(2):124-8.</li>
+      <li>Grindem H, et al. Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study. Br J Sports Med. 2016;50(13):804-8.</li>
+      <li>Fess EE. Grip strength. In: Clinical Assessment Recommendations. 2ª ed. American Society of Hand Therapists; 1992.</li>
+    </ul>
+    ${perfil ? FPPerfil.footerHtml(perfil) : ""}
+    <p class="print-only refs">Gerado com Fisio+ by OrtoFlix — fisiomais.ortoflix.com</p>`;
+}
+
+function resumoTexto(){
+  const p = state.paciente;
+  const linhas = [`Dinamometria — ${p.data || hoje()}`];
+  if (p.id) linhas.push(`Paciente: ${p.id}`);
+  linhas.push(`Lado acometido: ${semLado() ? "nenhum" : p.lado}`);
+  if (p.contexto) linhas.push(p.contexto);
+  linhas.push("");
+  movsFeitos().forEach((k) => {
+    const r = movResult(k), m = MOVS[k];
+    const nome = m.reg.k === "preensao" ? "Preensão manual" : `${m.reg.nome} — ${m.nome}`;
+    linhas.push(`${nome}: D ${fmt(r.D)} | E ${fmt(r.E)} ${unid().nome}${r.lsi != null ? ` — ${semLado() ? "simetria" : "LSI"} ${fmt(r.lsi)}%` : ""}`);
+  });
+  if (perfil && perfil.displayName){
+    linhas.push("", `${perfil.displayName}${perfil.crefito ? " — CREFITO " + perfil.crefito : ""}`);
+    if (perfil.clinicName) linhas.push(perfil.clinicName);
+  }
+  linhas.push("", "Gerado com Fisio+ by OrtoFlix");
+  return linhas.join("\n");
+}
+
+/* =========================================================
+   NUVEM — avaliação salva na ficha do paciente (assessments, tipo "dina")
+   ========================================================= */
+function ligarPaciente(p){
+  if (state.paciente.pid !== p.id) state.avalId = "";
+  state.paciente.pid = p.id;
+  state.paciente.nome = String(p.name || "").split(" ")[0];
+  state.paciente.id = p.iniciais;
+  if (!state.paciente.contexto && p.condition) state.paciente.contexto = p.condition.slice(0, 80);
+}
+// Números-chave (guardados junto, para comparar depois): por movimento,
+// força do acometido (ou do lado mais fraco) em kgf, % PC e LSI.
+function calcAtual(){
+  const movs = {};
+  movsFeitos().forEach((k) => {
+    const r = movResult(k);
+    const lado = semLado() ? (r.D != null && r.E != null ? (r.D <= r.E ? "D" : "E") : (r.D != null ? "D" : "E")) : ladoAc();
+    const v = r[lado];
+    movs[k] = { lsi: r1(r.lsi), kgf: r1(v == null ? null : v * unid().paraKgf), pc: r1(r["p" + lado]) };
+  });
+  return { movs, semLado: semLado() };
+}
+const ABREV = { joe_ext: "Quadríceps", joe_flx: "Isquiotibiais", qua_abd: "Abd. quadril", qua_adu: "Adu. quadril", pre: "Preensão" };
+function resumoCurto(c){
+  const ks = Object.keys(c.movs).filter((k) => c.movs[k].lsi != null);
+  if (!ks.length) return "Sem resultados completos";
+  return (c.semLado ? "Simetria: " : "LSI: ") + ks.map((k) => `${ABREV[k] || (MOVS[k].reg.nome + " " + MOVS[k].nome.toLowerCase())} ${fmt(c.movs[k].lsi, 0)}%`).join(" · ");
+}
+const ERRO_REGRA = "O salvamento da dinamometria ainda não foi liberado no servidor. Os dados continuam salvos neste aparelho.";
+async function salvarNaNuvem(btn){
+  if (!window.FPAvaliacoes){ alert("Ainda carregando. Tente de novo em instantes."); return; }
+  if (!movsFeitos().length){ toast("Preencha algum movimento antes de salvar."); return; }
+  if (!state.paciente.pid){
+    if (!window.FPPacientes){ alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+    FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => { ligarPaciente(p); save(); salvarNaNuvem(); } });
+    return;
+  }
+  if (btn) btn.disabled = true;
+  const p = state.paciente, calc = calcAtual();
+  try {
+    state.avalId = await FPAvaliacoes.salvar({
+      id: state.avalId, patientId: p.pid, tipo: "dina", data: p.data || hoje(), resumo: resumoCurto(calc).slice(0, 500),
+      dados: { paciente: { id: p.id, lado: p.lado, peso: p.peso, contexto: p.contexto }, cfg: state.cfg, m: state.m, calc }
+    });
+    save(); render(); toast(`Salvo na ficha de ${p.nome || p.id}.`);
+  } catch (e){
+    console.error(e);
+    if (btn) btn.disabled = false;
+    alert(FPAvaliacoes.semPermissao(e) ? ERRO_REGRA : "Não foi possível salvar. Verifique a internet e tente de novo.");
+  }
+}
+async function carregarComparacao(){
+  const el = $("#comparacao"); if (!el || !window.FPAvaliacoes) return;
+  const pid = state.paciente.pid;
+  let lista;
+  try { lista = await FPAvaliacoes.listar({ patientId: pid, tipo: "dina" }); }
+  catch (e){
+    el.innerHTML = `<h3>Evolução</h3><p class="empty">${FPAvaliacoes.semPermissao(e) ? "O histórico na nuvem ainda não foi liberado." : "Não foi possível carregar as avaliações anteriores."}</p>`;
+    return;
+  }
+  if ($("#comparacao") !== el || state.paciente.pid !== pid) return;
+  const atual = calcAtual();
+  let cols = lista.slice().reverse().map((a) => ({ data: a.data, calc: a.id === state.avalId ? atual : (a.dados?.calc || {}), esta: a.id === state.avalId }));
+  if (!state.avalId) cols.push({ data: "Atual", calc: atual, esta: true, nova: true });
+  cols = cols.slice(-5);
+  if (cols.length < 2){
+    el.innerHTML = `<h3>Evolução</h3><p class="empty">${lista.length ? "Esta é a primeira avaliação salva deste paciente." : "Ainda não há avaliações salvas deste paciente."} Salve as próximas para comparar a evolução aqui.</p>`;
+    return;
+  }
+  const ks = Object.keys(MOVS).filter((k) => cols.some((c) => c.calc.movs?.[k]));
+  const linhas = ks.flatMap((k) => {
+    const nome = MOVS[k].reg.k === "preensao" ? "Preensão" : `${MOVS[k].reg.nome} — ${MOVS[k].nome}`;
+    const usaPc = cols.some((c) => c.calc.movs?.[k]?.pc != null);
+    return [
+      { t: `${nome} (LSI)`, v: (c) => c.movs?.[k]?.lsi, suf: "%" },
+      usaPc ? { t: `${nome} (% PC)`, v: (c) => c.movs?.[k]?.pc, suf: "%", sub: true } : { t: `${nome} (kgf)`, v: (c) => c.movs?.[k]?.kgf, suf: "", sub: true }
+    ];
+  }).filter((l) => cols.some((c) => l.v(c.calc) != null));
+  el.innerHTML = `<h3>Evolução</h3><p class="desc">Avaliações salvas deste paciente (até as 5 mais recentes). Força do lado acometido${atual.semLado ? " (ou do mais fraco)" : ""}.</p>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Medida</th>${cols.map((c) => `<th class="${c.esta ? "atual" : ""}">${esc(c.data || "—")}${c.esta && !c.nova ? "<br><small>(esta)</small>" : c.nova ? "<br><small>(não salva)</small>" : ""}</th>`).join("")}</tr></thead><tbody>
+    ${linhas.map((l) => {
+      const vals = cols.map((c) => l.v(c.calc));
+      return `<tr><td${l.sub ? ' style="padding-left:16px;color:var(--fp-text-muted)"' : ""}>${l.t}</td>${vals.map((v, i) => {
+        const ant = i > 0 ? vals[i - 1] : null;
+        const melhorou = v != null && ant != null && v > ant;
+        return `<td class="${melhorou ? "melhor" : ""}">${v == null ? "—" : fmt(v) + l.suf}${melhorou ? " ↑" : v != null && ant != null && v < ant ? " ↓" : ""}</td>`;
+      }).join("")}</tr>`;
+    }).join("")}
+    </tbody></table></div>`;
+}
+async function abrirAvaliacaoDaUrl(){
+  const id = new URLSearchParams(location.search).get("aval");
+  if (!id || !window.FPAvaliacoes) return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  if (state.avalId === id){ go("relatorio"); return; }
+  if (movsFeitos().length && !confirm("Abrir a avaliação salva? O que está preenchido neste aparelho será substituído.")) return;
+  try {
+    const a = await FPAvaliacoes.obter(id);
+    if (!a){ alert("Avaliação não encontrada."); return; }
+    const d = a.dados || {}, b = blank();
+    state = { ...b, cfg: { ...b.cfg, ...(d.cfg || {}) }, m: d.m || {}, avalId: a.id };
+    Object.assign(state.paciente, d.paciente || {}, { data: a.data || hoje(), pid: a.patientId });
+    try { const pac = window.FPPacientes && await FPPacientes.obter?.(a.patientId); if (pac) state.paciente.nome = String(pac.name || "").split(" ")[0]; } catch (_) {}
+    save(); go("relatorio"); toast("Avaliação aberta.");
+  } catch (e){
+    console.error(e);
+    alert(FPAvaliacoes.semPermissao(e) ? "Sem acesso a esta avaliação." : "Não foi possível abrir a avaliação. Verifique a internet.");
+  }
+}
+let _avalUrlFeito = false;
+function tentarAvalDaUrl(){ if (_avalUrlFeito || !authUI.user || !window.FPAvaliacoes) return; _avalUrlFeito = true; abrirAvaliacaoDaUrl(); }
+document.addEventListener("DOMContentLoaded", tentarAvalDaUrl);
+window.addEventListener("fp-auth", (e) => { if (e.detail?.estado === "ok") setTimeout(tentarAvalDaUrl, 0); });
+
+/* =========================================================
+   ROTEAMENTO E EVENTOS
+   ========================================================= */
+const REG_POR_K = Object.fromEntries(REGIOES.map((r) => [r.k, r]));
+function render(){
+  const route = location.hash.replace("#", "");
+  if (!authUI.user){ app.innerHTML = viewAuth(); $("#backBtn").hidden = true; window.scrollTo(0, 0); return; }
+  app.innerHTML = route === "relatorio" ? viewRelatorio() : REG_POR_K[route] ? viewRegiao(REG_POR_K[route]) : viewHome();
+  $("#backBtn").hidden = !(route === "relatorio" || REG_POR_K[route]);
+  if (route === "relatorio" && state.paciente.pid) carregarComparacao();
+  window.scrollTo(0, 0);
+}
+function go(route){ if (location.hash.replace("#", "") === route) render(); else location.hash = route; }
+window.addEventListener("hashchange", render);
+$("#backBtn").addEventListener("click", () => go(""));
+
+// Atualiza só os resultados enquanto digita (mantém o foco no campo).
+function refreshOutputs(){
+  const reg = REG_POR_K[location.hash.replace("#", "")];
+  if (!reg) return;
+  reg.movs.forEach((m) => {
+    ["D", "E"].forEach((l) => { const o = app.querySelector(`[data-out="${m.k}.${l}"]`); if (o) o.innerHTML = celVal(m.k, l); });
+    const r = app.querySelector(`[data-res="${m.k}"]`); if (r) r.innerHTML = movResHtml(m.k);
+  });
+  const rz = app.querySelector(`[data-razoes="${reg.k}"]`);
+  if (rz) rz.innerHTML = razoesHtml(reg) || `<p class="empty">Preencha os dois movimentos de uma razão para ver o resultado.</p>`;
+}
+app.addEventListener("input", (e) => {
+  const t = e.target.dataset.t, p = e.target.dataset.p;
+  if (t){ const [mov, lado, i] = t.split("."); tent(mov, lado)[+i] = e.target.value; save(); refreshOutputs(); return; }
+  if (p){ const [a, b] = p.split("."); state[a][b] = e.target.value; save(); }
+});
+app.addEventListener("change", (e) => {
+  if (e.target.tagName === "SELECT" && e.target.dataset.p){ const [a, b] = e.target.dataset.p.split("."); state[a][b] = e.target.value; save(); render(); }
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-pacientes]")) { window.FPPacientes ? FPPacientes.abrir({ modo: "gerenciar" }) : alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  if (!e.target.closest("[data-pac-escolher]")) return;
+  if (!window.FPPacientes) { alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => { ligarPaciente(p); save(); render(); toast(`Paciente: ${p.iniciais}`); } });
+});
+app.addEventListener("click", async (e) => {
+  const g = e.target.closest("[data-go]");
+  if (g){ go(g.dataset.go); return; }
+  const a = e.target.closest("[data-act]");
+  if (!a) return;
+  if (a.dataset.act === "novo"){
+    if (!confirm("Apagar os dados deste paciente e começar outro?")) return;
+    const cfg = state.cfg; state = blank(); state.cfg = cfg; save(); render(); toast("Pronto para um novo paciente.");
+  }
+  if (a.dataset.act === "imprimir") window.print();
+  if (a.dataset.act === "salvar") salvarNaNuvem(a);
+  if (a.dataset.act === "desligar"){
+    state.paciente.pid = ""; state.paciente.nome = ""; state.avalId = "";
+    save(); render(); toast("Desligado do cadastro. Os dados continuam neste aparelho.");
+  }
+  if (a.dataset.act === "reavaliar"){
+    if (!confirm("Começar uma nova avaliação deste paciente? Os campos serão limpos (o que já foi salvo na ficha continua lá).")) return;
+    const { id, lado, peso, contexto, pid, nome } = state.paciente, cfg = state.cfg;
+    state = blank(); state.cfg = cfg; Object.assign(state.paciente, { id, lado, peso, contexto, pid, nome });
+    save(); go(""); toast("Nova avaliação iniciada.");
+  }
+  if (a.dataset.act === "compartilhar"){
+    const text = resumoTexto();
+    try {
+      if (navigator.share) await navigator.share({ title: "Dinamometria", text });
+      else { await navigator.clipboard.writeText(text); toast("Resumo copiado."); }
+    } catch (_) { /* compartilhamento cancelado */ }
+  }
+});
+
+/* =========================================================
+   LOGIN — usa o login único do Fisio+
+   ========================================================= */
+const authUI = { ready: false, user: null, mode: "login" };
+let perfil = null; // perfil público do profissional (cabeçalho/rodapé do relatório)
+let authErro = false;
+// Abre na hora com a sessão salva no aparelho; o login é conferido logo
+// depois em segundo plano (/fp-modulo-auth.js).
+(function(){
+  const s = window.FPSessao ? FPSessao.get() : null;
+  if (s && FPSessao.liberado(s.data)){
+    authUI.user = { uid: s.uid }; authUI.ready = true;
+    perfil = window.FPPerfil ? FPPerfil.cached(s.uid) : null;
+  }
+})();
+
+function viewAuth(){
+  if (authErro && !authUI.ready) return `<section class="auth"><h1>Não foi possível carregar</h1><p>Verifique a internet e recarregue a página, ou volte ao Fisio+.</p><div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`;
+  if (!authUI.ready) return `<section class="auth"><p>Carregando…</p></section>`;
+  if (authUI.mode === "pendente") return `<section class="auth"><h1>Cadastro aguardando aprovação</h1>
+      <p>Seu cadastro no Fisio+ ainda não foi liberado. Assim que for aprovado, este módulo abre normalmente.</p>
+      <div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`;
+  return `<section class="auth"><h1>Entre no Fisio+</h1>
+      <p>A Dinamometria usa o mesmo login do Fisio+. Entre pelo Fisio+ e escolha este módulo no hub.</p>
+      <div class="actions"><a class="btn" href="/">Ir para o login do Fisio+</a></div></section>`;
+}
+
+window.addEventListener("fp-auth", (e) => {
+  const { estado, uid } = e.detail || {};
+  if (estado === "ok"){
+    const jaAberto = authUI.user && authUI.user.uid === uid;
+    authUI.user = { uid }; authUI.ready = true;
+    if (!perfil && window.FPPerfil) perfil = FPPerfil.cached(uid);
+    if (!jaAberto) render(); // já estava aberto pelo cache: não redesenha (não perde o que está sendo digitado)
+    return;
+  }
+  if (estado === "erro"){
+    if (authUI.user) return; // sem rede, mas aberto pela sessão salva: segue funcionando
+    authErro = true; authUI.ready = false; render(); return;
+  }
+  authUI.user = null; authUI.mode = estado === "pendente" ? "pendente" : "login";
+  authUI.ready = true; render();
+});
+window.addEventListener("fp-perfil", (e) => {
+  perfil = e.detail.perfil;
+  if (location.hash.replace("#", "") === "relatorio") render();
+});
+render();
+</script>
+<script type="module" src="/fp-modulo-auth.js" onerror="window.dispatchEvent(new CustomEvent('fp-auth',{detail:{estado:'erro'}}))"></script>
+</body>
+</html>

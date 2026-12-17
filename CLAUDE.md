@@ -133,15 +133,27 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
    - Marcha Lab: pronto no branch `claude/marcha-nuvem` (`tipo: "marcha"`;
      Evolução com velocidade 10 m, % do previsto, cadência, passos na
      esteira, simetria e nº de desvios). Não precisa de regra nova.
-4. ⏸️ **Módulo de Dinamometria — EM ESPERA** por decisão do dono (17/12/2026):
-   "vamos segurar o dinamômetro e fazer tudo que está ao nosso alcance com o
-   que a gente tem hoje".
-   - Vai usar o cadastro de pacientes, com histórico na nuvem.
-   - **Pendente do dono:** qual dinamômetro ele usa (mão tipo
-     Lafayette/microFET, tração tipo Kforce, isocinético…) e por quais
-     articulações e movimentos começar.
-   - Dúvida já respondida: é módulo próprio ou parte dos Testes Funcionais?
-     Ainda decidir com o dono.
+4. ⏳ **Módulo de Dinamometria** (feito em 17/12/2026, branch `claude/dinamometria`;
+   precisa da regra nova, `tipo in [..., 'dina']`).
+   - Decisões do dono: **módulo próprio** (`/dinamometria/app.html`, card no
+     hub, clique `DINAMO`); aparelhos **manual, tração/célula de carga e
+     preensão** (sem isocinético); **quadril, joelho, tornozelo, ombro e
+     preensão**; resultados: **força e simetria, % do peso corporal e razões**
+     (sem torque).
+   - Movimentos: quadril (flexão, extensão, abdução, adução, RI, RE), joelho
+     (extensão, flexão), tornozelo (flexão plantar, dorsiflexão, inversão,
+     eversão), ombro (flexão, abdução, RI, RE), preensão.
+   - 3 tentativas por lado; "maior" ou "média" (escolha do profissional);
+     unidade kgf, N ou lbf (só rótulo; % PC converte para kgf).
+   - LSI = acometido ÷ não acometido; lado "Nenhum" → simetria = menor ÷ maior.
+     Mesmos cortes do hop: ≥ 90% atende, 85–89% "Não atende", < 85% anormal.
+   - Razões por lado: adução/abdução do quadril (alerta < 80%, Tyler 2001),
+     RE/RI e extensão/flexão do quadril, I/Q do joelho, inversão/eversão e
+     dorsiflexão/flexão plantar, RE/RI do ombro (sem corte; só comparação).
+   - Salva na ficha (`assessments`, `tipo: "dina"`, `dados.calc.movs[mov] =
+     { lsi, kgf, pc }` do lado acometido ou do mais fraco); Evolução, linha do
+     tempo (💪), abrir por `?aval=`. Local: `fp_dina_v1`.
+   - Testes: `dina.mjs` (cálculos, 22) e `rt/dinanuvem.mjs` (nuvem, 10).
 5. ⏳ **MQ (questionários):** conseguir o código-fonte original ou reconstruir.
    - **Banco do MQ (17/12/2026):** o `mq/app.js` original gravava em OUTRO
      projeto Firebase, `fisioq-b2c0a` (login anônimo). O branch
@@ -163,8 +175,8 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
    - **Limpeza (17/12/2026, branch `claude/limpeza`):** removidos o
      `fp-migrar-mq.js`, a cópia por aparelho, o desvio de links antigos para o
      banco antigo e o cartão do painel. O app não tem mais nenhuma referência
-     ao `fisioq-b2c0a`. (A regra de `patients`/`evaluations` ainda aceita
-     `migradoDoMQ` do admin; pode sair numa próxima publicação de regras.)
+     ao `fisioq-b2c0a`. A permissão `migradoDoMQ` do admin saiu das regras
+     junto com a dinamometria.
    - Teste: `mq.mjs` (precisa do Chromium com as flags de Local Network
      Access desligadas).
    - O `mq/app.js` é um bundle React minificado. O repositório `FisioQ` tem a
@@ -246,6 +258,7 @@ Arquivos principais:
 | `pacientes/app.html` | Página central de pacientes com a linha do tempo |
 | `testes/app.html` | Testes Funcionais (hop tests e Y-Balance) |
 | `marchalab/app.html` | Marcha Lab |
+| `dinamometria/app.html` | Dinamometria (manual, tração, preensão) |
 | `mq/app.html` + `mq/app.js` | MQ (questionários). Bundle minificado; o portão de login fica no `app.html` |
 | `painel.html` | Painel admin (analytics dos cards do hub) |
 | `service-worker.js` | Cache do app (`CACHE_VERSION`, **aumente a cada publicação que mude arquivos do app**); SDK do Firebase e fontes em cache permanente (`fisioplus-cdn-v1`) |
@@ -263,7 +276,7 @@ O plano liga ao paciente pelo campo opcional `plans/{id}.patientId`.
 Avaliações dos módulos (`fp-avaliacoes.js`, `window.FPAvaliacoes`):
 
 ```
-assessments/{id}: { profId, patientId, tipo "testes"|"marcha", data "dd/mm/aaaa",
+assessments/{id}: { profId, patientId, tipo "testes"|"marcha"|"dina", data "dd/mm/aaaa",
                     resumo (≤ 500), dados (mapa; inclui calc com os números-chave),
                     createdAt (ISO), updatedAt (ISO) }
 ```

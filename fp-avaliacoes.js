@@ -1,7 +1,7 @@
 // Avaliações dos módulos (Testes Funcionais, Marcha Lab) salvas na nuvem,
 // ligadas a um paciente do cadastro único.
 //
-//   assessments/{id}: { profId, patientId, tipo "testes"|"marcha",
+//   assessments/{id}: { profId, patientId, tipo "testes"|"marcha"|"dina",
 //                       data "dd/mm/aaaa", resumo (texto curto), dados (mapa),
 //                       createdAt (ISO), updatedAt (ISO) }
 //

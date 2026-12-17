@@ -163,9 +163,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
 
-      allow create: if (isApproved() && request.resource.data.profId == request.auth.uid)
-        // admin trazendo os pacientes do banco antigo do MQ (painel)
-        || (isAdmin() && request.resource.data.get('migradoDoMQ', false) == true);
+      allow create: if isApproved() && request.resource.data.profId == request.auth.uid;
 
       allow update: if
         // o profissional dono (ou admin) edita livremente, sem trocar o dono
@@ -186,8 +184,6 @@ service cloud.firestore {
 
       // Feita pelo profissional dentro do MQ…
       allow create: if (isApproved() && request.resource.data.profId == request.auth.uid)
-        // …ou pelo admin, trazendo do banco antigo do MQ (painel)…
-        || (isAdmin() && request.resource.data.get('migradoDoMQ', false) == true)
         // …ou pelo paciente via link (ligada a um paciente que existe, ou
         // sem paciente quando o link foi gerado sem cadastro).
         || (request.resource.data.via == 'link'
@@ -207,7 +203,7 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['profId', 'patientId', 'tipo', 'data', 'resumo', 'dados', 'createdAt', 'updatedAt'])
         && request.resource.data.patientId is string
         && request.resource.data.patientId.size() > 0 && request.resource.data.patientId.size() <= 100
-        && request.resource.data.tipo in ['testes', 'marcha']
+        && request.resource.data.tipo in ['testes', 'marcha', 'dina']
         && shortString(request.resource.data.get('data', ''), 20)
         && shortString(request.resource.data.get('resumo', ''), 500)
         && request.resource.data.get('dados', {}) is map;
