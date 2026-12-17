@@ -6,7 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, getDoc, getDocs, setDoc, addDoc, getCountFromServer,
+  collection, doc, getDoc, getDocs, getDocFromServer, getDocsFromCache, setDoc, addDoc, getCountFromServer,
   updateDoc, deleteDoc, query, where, orderBy, serverTimestamp,
   terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -595,17 +595,65 @@ async function checkPendingBadge() {
 }
 
 // ─── LOAD EXERCISES ───────────────────────────────────────────────────────
-// Carrega a biblioteca uma vez por sessão; force=true após o admin editar.
+// A biblioteca (com as fotos) é pesada. Ela fica guardada no aparelho (cache
+// do Firestore) e só é baixada de novo quando muda: o admin, ao salvar ou
+// excluir um exercício, troca config/exercicios.versao. Ao abrir, o app mostra
+// a cópia do aparelho na hora e confere a versão em segundo plano.
 let exercisesLoadedAt = 0;
 const EXERCISES_TTL = 10 * 60 * 1000; // 10 min
+const EX_LOCAL = "fp_ex_cache_v1";     // { versao, total }
+const exQuery = () => query(collection(db, "exercises"), orderBy("name"));
+const exLocal = () => { try { return JSON.parse(localStorage.getItem(EX_LOCAL) || "null"); } catch (_) { return null; } };
+async function versaoExercicios() {
+  const d = await getDocFromServer(doc(db, "config", "exercicios"));
+  return d.exists() ? String(d.data().versao ?? "0") : "0";
+}
+async function baixarExercicios() {
+  const [snap, versao] = await Promise.all([getDocs(exQuery()), versaoExercicios().catch(() => null)]);
+  allExercises = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  exercisesLoadedAt = Date.now();
+  if (versao != null && !snap.metadata.fromCache) {
+    try { localStorage.setItem(EX_LOCAL, JSON.stringify({ versao, total: allExercises.length })); } catch (_) {}
+  }
+  return allExercises;
+}
+let _conferindo = null;
+function conferirVersaoExercicios() {
+  if (_conferindo) return _conferindo;
+  return _conferindo = (async () => {
+    try {
+      const versao = await versaoExercicios();
+      if (versao === exLocal()?.versao) return;
+      await baixarExercicios();
+      // A biblioteca mudou: atualiza a tela que estiver aberta
+      if (currentPage === "exercises") { buildTagFilters(); filterExercises(); }
+      else if (currentPage === "favorites") loadFavoritesPage();
+    } catch (e) { /* sem rede: segue com a cópia do aparelho */ }
+    finally { _conferindo = null; }
+  })();
+}
 async function loadExercisesFromDB(force = false) {
   if (!force && allExercises.length && Date.now() - exercisesLoadedAt < EXERCISES_TTL) {
     return allExercises;
   }
-  const snap = await getDocs(query(collection(db, "exercises"), orderBy("name")));
-  allExercises = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  exercisesLoadedAt = Date.now();
-  return allExercises;
+  const local = exLocal();
+  if (!force && local) {
+    try {
+      const snap = await getDocsFromCache(exQuery());
+      if (snap.size === local.total && snap.size) {
+        allExercises = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        exercisesLoadedAt = Date.now();
+        conferirVersaoExercicios();
+        return allExercises;
+      }
+    } catch (_) { /* sem cópia no aparelho: baixa */ }
+  }
+  return baixarExercicios();
+}
+// Admin: avisa todos os aparelhos que a biblioteca mudou.
+async function marcarExerciciosMudaram() {
+  try { await setDoc(doc(db, "config", "exercicios"), { versao: Date.now() }, { merge: true }); }
+  catch (e) { console.warn("versão da biblioteca não atualizada:", e); }
 }
 
 async function loadFavorites() {
@@ -672,15 +720,29 @@ function renderExercisesGrid(exercises) {
     return;
   }
   grid.innerHTML = exercises.map(ex => renderExerciseCard(ex)).join("");
+  observarFotos(grid);
+}
+
+// As fotos vêm embutidas no exercício (texto base64 grande). Em vez de colocar
+// tudo no HTML de uma vez, cada foto só entra quando o cartão chega perto da tela.
+const _exPorId = (id) => allExercises.find(e => sid(e.id) === id);
+let _fotoObs = null;
+function observarFotos(container) {
+  const imgs = container.querySelectorAll("img[data-foto]");
+  const porFoto = (img) => { const ex = _exPorId(img.dataset.foto); const s = ex && safeImg(ex.imageData); if (s) img.src = ex.imageData; img.removeAttribute("data-foto"); };
+  if (!("IntersectionObserver" in window)) { imgs.forEach(porFoto); return; }
+  if (!_fotoObs) _fotoObs = new IntersectionObserver((entradas) => {
+    entradas.forEach((en) => { if (en.isIntersecting) { _fotoObs.unobserve(en.target); porFoto(en.target); } });
+  }, { rootMargin: "400px 0px" });
+  imgs.forEach((img) => _fotoObs.observe(img));
 }
 
 function renderExerciseCard(ex) {
   const isFav = favorites.has(ex.id);
   const isSelected = selectedForPlan.find(s => s.id === ex.id);
   const id = sid(ex.id);
-  const img = safeImg(ex.imageData);
-  const imgContent = img
-    ? `<img src="${img}" alt="${esc(ex.name)}" loading="lazy" decoding="async" />`
+  const imgContent = safeImg(ex.imageData)
+    ? `<img data-foto="${id}" alt="${esc(ex.name)}" decoding="async" />`
     : `<span>🏋️</span>`;
   return `
     <div class="exercise-card ${isSelected ? 'selected' : ''}" id="excard-${id}">
@@ -713,6 +775,7 @@ async function loadFavoritesPage() {
     return;
   }
   grid.innerHTML = favExercises.map(ex => renderExerciseCard(ex)).join("");
+  observarFotos(grid);
 }
 
 // ─── TOGGLE FAVORITE ─────────────────────────────────────────────────────
@@ -1168,7 +1231,7 @@ async function loadManageExercises() {
   tbody.innerHTML = allExercises.map(ex => `
     <tr>
       <td>${safeImg(ex.imageData)
-        ? `<img src="${safeImg(ex.imageData)}" loading="lazy" style="width:52px;height:52px;object-fit:cover;border-radius:8px;" />`
+        ? `<img data-foto="${sid(ex.id)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px;" />`
         : `<div style="width:52px;height:52px;background:var(--surface2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🏋️</div>`}
       </td>
       <td><strong>${esc(ex.name)}</strong></td>
@@ -1180,6 +1243,7 @@ async function loadManageExercises() {
         </div>
       </td>
     </tr>`).join("");
+  observarFotos(tbody);
 }
 
 // ─── EXERCISE MODAL ───────────────────────────────────────────────────────
@@ -1290,6 +1354,7 @@ window.saveExercise = async () => {
       data.createdAt = serverTimestamp();
       await addDoc(collection(db, "exercises"), data);
     }
+    await marcarExerciciosMudaram();
     closeExerciseModal();
     loadManageExercises(); // recarrega do servidor e atualiza o cache
   } catch (e) { alert("Erro ao salvar: " + e.message); }
@@ -1298,6 +1363,7 @@ window.saveExercise = async () => {
 window.deleteExercise = async (id) => {
   if (!confirm("Excluir este exercício?")) return;
   await deleteDoc(doc(db, "exercises", id));
+  await marcarExerciciosMudaram();
   loadManageExercises();
 };
 

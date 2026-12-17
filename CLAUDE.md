@@ -173,10 +173,21 @@ Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
 - O pop-up "ESTAMOS EM MANUTENÇÃO!" (campanha promocional no painel) foi
   ativado de propósito pelo dono.
 
+### Biblioteca de exercícios (velocidade)
+
+- As fotos ficam DENTRO de `exercises/{id}.imageData` (base64, até 400 KB).
+  Abrir a biblioteca baixava tudo a cada sessão (~11 MB com 80 exercícios).
+- Desde 17/12/2026: a biblioteca fica no cache do Firestore do aparelho e só
+  é baixada de novo quando `config/exercicios.versao` muda (o admin troca ao
+  salvar/excluir exercício, em `marcarExerciciosMudaram()`). Local:
+  `fp_ex_cache_v1` = { versao, total }. Fotos entram sob demanda
+  (`observarFotos`, IntersectionObserver).
+- A 1ª abertura em cada aparelho (e após cada mudança do admin) ainda baixa
+  tudo. Próximo passo possível: separar as fotos em outra coleção e/ou gerar
+  miniaturas pequenas para a grade.
+
 ## Pendências anotadas pelo dono (NÃO FAZER AINDA)
 
-- **Exercícios lento** (17/12/2026): o módulo demora para abrir os
-  exercícios. Investigar (biblioteca carregada de uma vez? imagens grandes?).
 - **Tela do admin nos Exercícios** (17/12/2026): hoje, logado como admin, o
   módulo de Exercícios mostra informações de administração que já existem no
   painel admin (link "DESENVOLVIDO POR…" no rodapé do hub). Deixar a tela do
