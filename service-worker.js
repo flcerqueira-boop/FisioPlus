@@ -1,9 +1,10 @@
-const CACHE_VERSION = "fisioplus-v6";
+const CACHE_VERSION = "fisioplus-v7";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/app.js",
   "/manifest.json",
+  "/fisioplus.css",
   "/icon-192.png",
   "/icon-512.png"
 ];

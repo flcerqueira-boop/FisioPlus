@@ -1,0 +1,116 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Fisio+ by OrtoFlix — identidade visual comum a todos os módulos
+   Tema escuro com laranja (o mesmo do app principal / Exercícios).
+
+   Como usar num módulo novo:
+     <link rel="stylesheet" href="/fisioplus.css">
+   e use as variáveis --fp-* e as classes .fp-* abaixo.
+   Mudou uma cor aqui → muda em todos os módulos que usam este arquivo.
+   ════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Fundo e superfícies */
+  --fp-bg: #0d1117;
+  --fp-surface: #161b22;
+  --fp-surface2: #1e2530;
+  --fp-border: #30363d;
+
+  /* Marca */
+  --fp-accent: #f97316;
+  --fp-accent-hover: #ea6c0a;
+  --fp-accent-soft: rgba(249, 115, 22, 0.12);
+  --fp-on-accent: #ffffff;
+
+  /* Texto */
+  --fp-text: #e6edf3;
+  --fp-text-muted: #8b949e;
+  --fp-text-subtle: #484f58;
+
+  /* Estados */
+  --fp-success: #3fb950;
+  --fp-success-soft: rgba(63, 185, 80, 0.14);
+  --fp-danger: #f85149;
+  --fp-danger-soft: rgba(248, 81, 73, 0.14);
+  --fp-warning: #d29922;
+  --fp-warning-soft: rgba(210, 153, 34, 0.16);
+  --fp-info: #58a6ff;
+  --fp-info-soft: rgba(88, 166, 255, 0.14);
+
+  /* Forma e tipografia */
+  --fp-radius: 10px;
+  --fp-radius-lg: 16px;
+  --fp-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --fp-font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fp-font-title: "Syne", "DM Sans", system-ui, sans-serif;
+  --fp-font-logo: "Fredoka One", "DM Sans", sans-serif;
+
+  color-scheme: dark;
+}
+
+/* ─── Cabeçalho padrão dos módulos ──────────────────────────────────────── */
+.fp-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(13, 17, 23, 0.92);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--fp-border);
+  padding: 12px 0;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+.fp-header-in {
+  max-width: 720px; margin: 0 auto; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.fp-logo { font-family: var(--fp-font-logo); font-size: 16px; line-height: 1; color: #fff; }
+.fp-logo b { color: var(--fp-accent); font-weight: 400; }
+.fp-logo small { font-family: var(--fp-font-body); font-size: 10px; color: var(--fp-text-muted); margin-left: 4px; }
+.fp-module-name { font-family: var(--fp-font-title); font-weight: 700; font-size: 13px; color: #c9d1d9; }
+.fp-back {
+  background: none; border: 1px solid var(--fp-border); color: var(--fp-text-muted);
+  padding: 5px 12px; border-radius: 6px; font-size: 12px; text-decoration: none;
+  white-space: nowrap; cursor: pointer; transition: all .2s;
+}
+.fp-back:hover { border-color: var(--fp-accent); color: var(--fp-accent); }
+
+/* ─── Botões ─────────────────────────────────────────────────────────────── */
+.fp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 20px; border-radius: var(--fp-radius); border: 0; cursor: pointer;
+  font-family: var(--fp-font-title); font-size: 14px; font-weight: 700;
+  background: var(--fp-accent); color: var(--fp-on-accent); text-decoration: none;
+  transition: background .2s, transform .2s;
+}
+.fp-btn:hover { background: var(--fp-accent-hover); transform: translateY(-1px); }
+.fp-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.fp-btn-secondary { background: var(--fp-surface2); color: var(--fp-text); border: 1px solid var(--fp-border); }
+.fp-btn-secondary:hover { background: var(--fp-surface2); border-color: var(--fp-accent); }
+
+/* ─── Cartões, campos e avisos ───────────────────────────────────────────── */
+.fp-card {
+  background: var(--fp-surface); border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius-lg); padding: 18px;
+}
+.fp-label {
+  display: block; font-size: 12px; font-weight: 600; color: var(--fp-text-muted);
+  margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px;
+}
+.fp-input {
+  width: 100%; padding: 10px 14px; min-height: 44px;
+  background: var(--fp-surface2); border: 1px solid var(--fp-border);
+  border-radius: var(--fp-radius); color: var(--fp-text);
+  font-family: var(--fp-font-body); font-size: 15px; outline: none;
+}
+.fp-input:focus { border-color: var(--fp-accent); }
+.fp-alert { border-radius: var(--fp-radius); padding: 10px 14px; font-size: 14px; }
+.fp-alert-success { background: var(--fp-success-soft); color: var(--fp-success); }
+.fp-alert-danger  { background: var(--fp-danger-soft);  color: var(--fp-danger); }
+.fp-alert-warning { background: var(--fp-warning-soft); color: var(--fp-warning); }
+.fp-alert-info    { background: var(--fp-info-soft);    color: var(--fp-info); }
+
+/* Impressão: relatórios sempre em fundo branco */
+@media print {
+  :root {
+    --fp-bg: #fff; --fp-surface: #fff; --fp-surface2: #fff; --fp-border: #bbb;
+    --fp-text: #000; --fp-text-muted: #444; color-scheme: light;
+  }
+  .fp-header { display: none !important; }
+}
