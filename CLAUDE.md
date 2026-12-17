@@ -160,8 +160,12 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      antigo tinha 49 pacientes e 37 questionários; todos estão no Fisio+),
      `config/mq.migradoTudo = true`, e o dono **fechou o banco antigo**
      (`allow read, write: if false`). O app não acessa mais o `fisioq-b2c0a`.
-     O código de cópia e de link antigo pode ser removido numa limpeza futura.
-   - Teste: `mqbanco.mjs`, `mqfechar.mjs` (precisa do Chromium com as flags de Local Network
+   - **Limpeza (17/12/2026, branch `claude/limpeza`):** removidos o
+     `fp-migrar-mq.js`, a cópia por aparelho, o desvio de links antigos para o
+     banco antigo e o cartão do painel. O app não tem mais nenhuma referência
+     ao `fisioq-b2c0a`. (A regra de `patients`/`evaluations` ainda aceita
+     `migradoDoMQ` do admin; pode sair numa próxima publicação de regras.)
+   - Teste: `mq.mjs` (precisa do Chromium com as flags de Local Network
      Access desligadas).
    - O `mq/app.js` é um bundle React minificado. O repositório `FisioQ` tem a
      mesma versão minificada, não o código original.
@@ -187,8 +191,10 @@ Depois: reconstruir o MQ dentro do Fisio+ (projeto maior).
   Exercícios, **"✏️ Editar"** na janela de detalhes do exercício e
   **"🗑 Excluir"** dentro da edição. Usuários, números e **Sugestões de
   exercícios** ficam no painel admin (`painel.html`, link "DESENVOLVIDO
-  POR…" do hub). As páginas antigas de admin continuam no código, sem
-  acesso pelo menu (podem ser removidas numa limpeza).
+  POR…" do hub). As telas antigas de admin (Gerenciar exercícios,
+  Usuários, Sugestões, menu e barra de admin, contadores de pendentes) e o
+  e-mail de aprovação pelo EmailJS foram **removidos** na limpeza de
+  17/12/2026 (a aprovação é automática; o painel aprova sem e-mail).
 - O pop-up "ESTAMOS EM MANUTENÇÃO!" (campanha promocional no painel) foi
   ativado de propósito pelo dono.
 

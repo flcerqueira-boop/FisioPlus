@@ -126,8 +126,6 @@ export function contatosApi(db, uid) {
 // ─── dados ───────────────────────────────────────────────────────────────
 const CACHE = new Map(); // uid → { lista, at }
 const TTL = 2 * 60 * 1000;
-// Pacientes trazidos do MQ antigo: recarrega a lista na próxima vez.
-window.addEventListener("fp-mq-migrado", () => CACHE.clear());
 
 export function pacientesApi(db, uid) {
   const col = collection(db, "patients");

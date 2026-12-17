@@ -23,20 +23,6 @@ const firebaseConfig = {
 
 const ADMIN_EMAIL = "suporte@ortoflix.com";
 
-// ─── EMAILJS CONFIG ───────────────────────────────────────────────────────
-const EMAILJS_SERVICE_ID = "service_tm0udfi";
-const EMAILJS_TEMPLATE_ID = "template_ilgu5zq";
-const EMAILJS_PUBLIC_KEY = "Vr9itk38fpBYXI3E4";
-
-async function sendApprovalEmail(userName, userEmail) {
-  try {
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-      to_name: userName,
-      email: userEmail
-    }, EMAILJS_PUBLIC_KEY);
-  } catch (e) { console.error("Erro ao enviar e-mail:", e); }
-}
-
 const app = initializeApp(firebaseConfig);
 // initializeAuth em vez de getAuth: o app só usa e-mail e senha, então não
 // carrega o módulo de login com Google (popup/redirect). Em celular, esse
@@ -79,7 +65,6 @@ let editingExerciseId = null;
 let currentDetailExercise = null;
 let editingPlanId = null; // plano em edição (null = criando um novo)
 let planPatient = null;   // paciente do cadastro ligado ao plano em montagem: { id, name }
-let usersById = {};       // cache da lista de usuários (admin)
 let plansCache = {};      // planos da página Planos (id → dados)
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────
@@ -331,17 +316,13 @@ function applyRoleUI() {
   // editar/excluir um exercício pela janela de detalhes.
   const isAdmin = currentUserData.role === "admin";
   el("header-role-badge").classList.add("hidden");
-  hide("admin-nav");
-  hide("admin-quick");
-  el("stat-users-card").style.display = "none";
-  el("stat-pending-card").style.display = "none";
-  el("stat-suggestions-card").style.display = "none";
+  // Limpa o número antigo de "pendentes" que ficava no ícone do app do admin.
+  try { navigator.clearAppBadge?.()?.catch?.(() => {}); } catch (_) {}
   el("stat-exercises-card").style.display = "flex";
   el("stat-plans-card").style.display = "flex";
   el("stat-favorites-card").style.display = "flex";
   el("dashboard-pro-actions").style.display = "grid";
   el("bottom-nav-pro")?.classList.add("visible");
-  el("bottom-nav-admin")?.classList.remove("visible");
   el("btn-admin-add-ex")?.classList.toggle("hidden", !isAdmin);
   loadFavorites();
 }
@@ -464,24 +445,10 @@ window.navigateTo = (page) => {
   // Bottom nav (mobile)
   document.querySelectorAll(".bottom-nav-item").forEach(n => n.classList.remove("active"));
   el(`bnav-${page}`)?.classList.add("active");
-  // Admin bottom nav
-  el(`bnav-admin-dashboard`)?.classList.remove("active");
-  el(`bnav-admin-manage`)?.classList.remove("active");
-  el(`bnav-admin-plans`)?.classList.remove("active");
-  el(`bnav-admin-users`)?.classList.remove("active");
-  el(`bnav-admin-suggestions`)?.classList.remove("active");
-  if (page === "dashboard") el("bnav-admin-dashboard")?.classList.add("active");
-  else if (page === "manage-exercises") el("bnav-admin-manage")?.classList.add("active");
-  else if (page === "plans") el("bnav-admin-plans")?.classList.add("active");
-  else if (page === "users") el("bnav-admin-users")?.classList.add("active");
-  else if (page === "suggestions") el("bnav-admin-suggestions")?.classList.add("active");
   if (page === "dashboard") loadDashboard();
   else if (page === "exercises") loadExercisesPage();
   else if (page === "favorites") loadFavoritesPage();
   else if (page === "plans") loadPlansPage();
-  else if (page === "manage-exercises") loadManageExercises();
-  else if (page === "users") loadUsers();
-  else if (page === "suggestions") loadSuggestions();
 };
 
 // ─── DASHBOARD ───────────────────────────────────────────────────────────
@@ -503,67 +470,6 @@ async function sendPushNotification(title, message) {
     const blob = new Blob([fullMessage], { type: "text/plain" });
     navigator.sendBeacon(`https://ntfy.sh/fisioplus-ortoflix`, blob);
   } catch (e) { console.error("Erro ao enviar notificação:", e); }
-}
-
-// ─── BADGE / NOTIFICAÇÕES ────────────────────────────────────────────────
-async function checkPendingBadge() {
-  if (currentUserData.role !== "admin") return;
-  try {
-    const count = (await getCountFromServer(query(collection(db, "users"), where("status", "==", "pending")))).data().count;
-    // Badge no ícone do PWA
-    if ("setAppBadge" in navigator) {
-      if (count > 0) navigator.setAppBadge(count);
-      else navigator.clearAppBadge();
-    }
-    // Badge bottom nav
-    const badgeNav = el("badge-pending");
-    if (badgeNav) {
-      badgeNav.textContent = count;
-      if (count > 0) {
-        badgeNav.classList.remove("hidden");
-        badgeNav.style.display = "flex";
-      } else {
-        badgeNav.classList.add("hidden");
-      }
-    }
-    // Badge dashboard usuários
-    const badgeDash = el("badge-pending-dash");
-    if (badgeDash) {
-      badgeDash.textContent = count;
-      if (count > 0) {
-        badgeDash.classList.remove("hidden");
-        badgeDash.style.display = "inline-flex";
-      } else {
-        badgeDash.classList.add("hidden");
-      }
-    }
-
-    // Card de cadastros pendentes no dashboard
-    el("stat-pending").textContent = count;
-    const badgePendingIcon = el("badge-pending-icon");
-    if (badgePendingIcon) {
-      badgePendingIcon.textContent = count;
-      if (count > 0) {
-        badgePendingIcon.classList.remove("hidden");
-      } else {
-        badgePendingIcon.classList.add("hidden");
-      }
-    }
-
-    // Badge sugestões pendentes
-    const sugCount = (await getCountFromServer(query(collection(db, "suggestions"), where("status", "==", "pending")))).data().count;
-    el("stat-suggestions").textContent = sugCount;
-    const badgeSug = el("badge-suggestions-icon");
-    if (badgeSug) {
-      badgeSug.textContent = sugCount;
-      if (sugCount > 0) {
-        badgeSug.classList.remove("hidden");
-        badgeSug.style.display = "flex";
-      } else {
-        badgeSug.classList.add("hidden");
-      }
-    }
-  } catch (e) { console.error(e); }
 }
 
 // ─── LOAD EXERCISES ───────────────────────────────────────────────────────
@@ -1097,14 +1003,6 @@ if (_novoPlanoPara && !_patientPlanId) {
   });
 }
 
-// Pacientes do MQ antigo (outro banco) → cadastro único do Fisio+. Uma vez
-// por aparelho, em segundo plano, sem atrasar a abertura.
-if (!_patientPlanId) userReady.then(() => setTimeout(() => {
-  const d = currentUserData;
-  if (!currentUser || !d || (d.status !== "approved" && d.role !== "admin")) return;
-  import("/fp-migrar-mq.js").then((m) => m.migrarMQ(db, currentUser.uid)).catch((e) => console.warn(e));
-}, 1500));
-
 // ─── PLANS PAGE ───────────────────────────────────────────────────────────
 async function loadPlansPage() {
   const tbody = el("plans-table-body");
@@ -1264,33 +1162,6 @@ window.openDetailModal = (exId) => {
 };
 window.closeDetailModal = () => hide("detail-modal");
 
-// ─── MANAGE EXERCISES (Admin) ─────────────────────────────────────────────
-async function loadManageExercises() {
-  const tbody = el("manage-exercises-tbody");
-  tbody.innerHTML = `<tr><td colspan="4" class="text-center"><div class="spinner" style="margin:20px auto;"></div></td></tr>`;
-  await loadExercisesFromDB(true);
-  if (!allExercises.length) {
-    tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="padding:32px;">Nenhum exercício cadastrado.</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = allExercises.map(ex => `
-    <tr>
-      <td>${safeImg(ex.imageData)
-        ? `<img data-foto="${sid(ex.id)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px;" />`
-        : `<div style="width:52px;height:52px;background:var(--surface2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🏋️</div>`}
-      </td>
-      <td><strong>${esc(ex.name)}</strong></td>
-      <td><div class="tags-wrap">${(ex.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></td>
-      <td>
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-secondary btn-sm" onclick="openExerciseModal('${sid(ex.id)}')">✏️ Editar</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteExercise('${sid(ex.id)}')">🗑</button>
-        </div>
-      </td>
-    </tr>`).join("");
-  observarFotos(tbody);
-}
-
 // ─── EXERCISE MODAL ───────────────────────────────────────────────────────
 window.openExerciseModal = (exId = null) => {
   editingExerciseId = exId;
@@ -1324,7 +1195,6 @@ window.editingExerciseIdAtual = () => editingExerciseId;
 
 // Depois de salvar/excluir: atualiza a lista de onde o admin estiver.
 async function recarregarExerciciosAdmin() {
-  if (currentPage === "manage-exercises") return loadManageExercises();
   await loadExercisesFromDB(true);
   if (currentPage === "exercises") { buildTagFilters(); filterExercises(); }
   else if (currentPage === "favorites") loadFavoritesPage();
@@ -1423,90 +1293,6 @@ window.deleteExercise = async (id) => {
     closeExerciseModal();
     recarregarExerciciosAdmin();
   } catch (e) { alert("Erro ao excluir: " + e.message); }
-};
-
-// ─── USERS (Admin) ────────────────────────────────────────────────────────
-async function loadUsers() {
-  const tbody = el("users-tbody");
-  tbody.innerHTML = `<tr><td colspan="5" class="text-center"><div class="spinner" style="margin:20px auto;"></div></td></tr>`;
-  try {
-    const snap = await getDocs(query(collection(db, "users"), orderBy("createdAt", "desc")));
-    if (snap.empty) {
-      tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Nenhum usuário.</td></tr>`;
-      return;
-    }
-    usersById = {};
-    snap.docs.forEach(d => { usersById[d.id] = d.data(); });
-    tbody.innerHTML = snap.docs.map(d => {
-      const u = d.data();
-      const uid = sid(d.id);
-      const isAdmin = u.role === "admin";
-      const statusBadge = isAdmin
-        ? `<span class="badge badge-admin">Admin</span>`
-        : u.status === "approved"
-          ? `<span class="badge badge-approved">✅ Ativo</span>`
-          : u.status === "rejected"
-            ? `<span class="badge" style="background:rgba(248,81,73,0.15);color:#f85149;">❌ Rejeitado</span>`
-            : `<span class="badge badge-pending">⏳ Pendente</span>`;
-      const actions = isAdmin
-        ? `<button class="btn btn-secondary btn-sm" onclick="demoteAdmin('${uid}')">Remover admin</button>`
-        : u.status === "pending"
-        ? `<div style="display:flex;gap:6px;">
-            <button class="btn btn-primary btn-sm" onclick="approveUser('${uid}')">✅ Aprovar</button>
-            <button class="btn btn-danger btn-sm" onclick="rejectUser('${uid}')">❌ Rejeitar</button>
-           </div>`
-        : u.status === "rejected"
-          ? `<button class="btn btn-secondary btn-sm" onclick="approveUser('${uid}')">✅ Aprovar assim mesmo</button>`
-          : `<div style="display:flex;gap:6px;">
-              <button class="btn btn-danger btn-sm" onclick="revokeUser('${uid}')">🚫 Revogar</button>
-              <button class="btn btn-secondary btn-sm" onclick="promoteAdmin('${uid}')">⭐ Tornar admin</button>
-             </div>`;
-      return `<tr>
-        <td><strong>${esc(u.name || "—")}</strong></td>
-        <td>${esc(u.email)}</td>
-        <td>${u.tipo === "estudante" ? "Estudante" : u.tipo === "profissional" ? "Profissional" : esc(u.crefito || "—")}</td>
-        <td>${statusBadge}</td>
-        <td>${actions}</td>
-      </tr>`;
-    }).join("");
-  } catch (e) { tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Erro ao carregar.</td></tr>`; }
-}
-
-window.approveUser = async (uid) => {
-  await updateDoc(doc(db, "users", uid), { status: "approved" });
-  const userDoc = await getDoc(doc(db, "users", uid));
-  if (userDoc.exists()) {
-    const u = userDoc.data();
-    await sendApprovalEmail(u.name || "Profissional", u.email);
-  }
-  checkPendingBadge();
-  loadUsers();
-};
-const userEmail = (uid) => usersById[uid]?.email || "este usuário";
-
-window.rejectUser = async (uid) => {
-  if (!confirm(`Rejeitar o cadastro de ${userEmail(uid)}?`)) return;
-  await updateDoc(doc(db, "users", uid), { status: "rejected" });
-  checkPendingBadge();
-  loadUsers();
-};
-
-window.revokeUser = async (uid) => {
-  if (!confirm("Revogar acesso deste usuário?")) return;
-  await updateDoc(doc(db, "users", uid), { status: "pending" });
-  loadUsers();
-};
-
-window.promoteAdmin = async (uid) => {
-  if (!confirm(`Tornar ${userEmail(uid)} administrador? Isso dá acesso total ao painel e à gestão de usuários.`)) return;
-  await updateDoc(doc(db, "users", uid), { role: "admin" });
-  loadUsers();
-};
-
-window.demoteAdmin = async (uid) => {
-  if (!confirm(`Remover privilégio de admin de ${userEmail(uid)}?`)) return;
-  await updateDoc(doc(db, "users", uid), { role: "professional" });
-  loadUsers();
 };
 
 // ─── MEU PERFIL ───────────────────────────────────────────────────────────
@@ -1718,44 +1504,6 @@ window.submitSuggestion = async () => {
   }
 };
 
-async function loadSuggestions() {
-  const tbody = el("suggestions-tbody");
-  tbody.innerHTML = `<tr><td colspan="5" class="text-center"><div class="spinner" style="margin:20px auto;"></div></td></tr>`;
-  try {
-    const snap = await getDocs(query(collection(db, "suggestions"), orderBy("createdAt", "desc")));
-    if (snap.empty) {
-      tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Nenhuma sugestão recebida ainda.</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = snap.docs.map(d => {
-      const s = d.data();
-      const badge = s.status === "done"
-        ? `<span class="badge badge-approved">✅ Adicionado</span>`
-        : `<span class="badge badge-pending">⏳ Pendente</span>`;
-      return `<tr>
-        <td><strong>${esc(s.submittedBy || "—")}</strong><br><span style="font-size:12px;color:var(--text-muted);">${esc(s.submittedByEmail)}</span></td>
-        <td><strong>${esc(s.exerciseName)}</strong>${s.region ? `<br><span style="font-size:12px;color:var(--text-muted);">${esc(s.region)}</span>` : ""}</td>
-        <td style="font-size:13px;color:var(--text-muted);max-width:200px;">${esc(s.details || "—")}</td>
-        <td>${formatDate(s.createdAt)}</td>
-        <td><div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${badge}
-          ${s.status !== "done" ? `<button class="btn btn-primary btn-sm" onclick="markSuggestionDone('${sid(d.id)}')">✅</button>` : ""}
-          <button class="btn btn-danger btn-sm" onclick="deleteSuggestion('${sid(d.id)}')">🗑</button>
-        </div></td>
-      </tr>`;
-    }).join("");
-  } catch (e) { tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Erro ao carregar.</td></tr>`; }
-}
-
-window.markSuggestionDone = async (id) => {
-  await updateDoc(doc(db, "suggestions", id), { status: "done" });
-  loadSuggestions();
-};
-window.deleteSuggestion = async (id) => {
-  if (!confirm("Excluir esta sugestão?")) return;
-  await deleteDoc(doc(db, "suggestions", id));
-  loadSuggestions();
-};
 
 // ─── PATIENT VIEW ─────────────────────────────────────────────────────────
 async function showPatientView(planId) {

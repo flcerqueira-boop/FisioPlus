@@ -202,15 +202,6 @@ async function renderLinhaDoTempo(p, el) {
   };
 }
 
-// Na primeira vez, espera trazer os pacientes do MQ antigo (no máx. 10 s).
-try {
-  const m = await import("/fp-migrar-mq.js");
-  if (!m.jaMigrado(uid)) {
-    $app.innerHTML = `<div class="tl-empty" style="padding:40px 0;text-align:center">Trazendo seus pacientes do MQ…</div>`;
-    await Promise.race([m.migrarMQ(db, uid), new Promise((r) => setTimeout(r, 10000))]);
-  }
-} catch (e) { console.warn(e); }
-
 $app.innerHTML = "";
 const painel = montarPainel($app, { api, modo: "gerenciar", linkLinhaDoTempo: false, renderDetalhe: renderLinhaDoTempo });
 

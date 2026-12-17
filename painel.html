@@ -85,31 +85,6 @@
           <div id="sug-lista" style="display:flex;flex-direction:column;gap:10px;"><div class="spinner" style="margin:10px auto;"></div></div>
         </div>
 
-        <!-- Banco antigo do MQ -->
-        <div class="card" style="margin-bottom:20px;" id="mq-card">
-          <div class="syne" style="font-weight:700;font-size:13px;margin-bottom:4px;">📦 Banco antigo do MQ</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.6;">
-            Traz <b>todos</b> os pacientes e questionários do banco antigo do MQ (projeto fisioq-b2c0a) para o cadastro único do Fisio+,
-            com o mesmo código (os links já enviados continuam valendo). Nada é apagado do banco antigo.
-            Depois disso, o banco antigo pode ser <b>fechado</b>.
-          </div>
-          <div id="mq-status" style="font-size:13px;margin-bottom:12px;">Verificando…</div>
-          <button id="mq-btn" class="btn-primary" style="display:none;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;">Trazer tudo do MQ antigo</button>
-          <div id="mq-fechar" style="display:none;margin-top:14px;">
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;line-height:1.6;">Último passo: no Console do Firebase, projeto <b>fisioq-b2c0a</b> → Firestore Database → Regras, apague tudo, cole o texto abaixo e clique em Publicar. Os dados continuam lá (você vê pelo Console), mas ninguém mais acessa pelo app ou pela internet.</div>
-            <textarea id="mq-regras" readonly style="width:100%;height:150px;font-family:monospace;font-size:12px;background:#0d1117;color:#e6edf3;border:1px solid var(--border);border-radius:8px;padding:10px;">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Banco antigo do MQ: fechado. Os dados foram copiados para o Fisio+.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}</textarea>
-            <button id="mq-copiar" style="margin-top:8px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);cursor:pointer;">Copiar regras</button>
-          </div>
-        </div>
-
         <!-- Campanha Promocional -->
         <div class="card" style="margin-bottom:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
@@ -237,7 +212,6 @@ service cloud.firestore {
             carregarUso();
             carregarAnalytics();
             carregarPromo();
-            carregarMQAntigo();
             carregarSugestoes();
           } else {
             document.getElementById('no-admin-screen').classList.remove('hidden');
@@ -286,41 +260,6 @@ service cloud.firestore {
           carregarSugestoes();
         } catch (e) { alert("Erro: " + e.message); }
       });
-
-      // ─── BANCO ANTIGO DO MQ ──────────────────────────────────────────────
-      async function carregarMQAntigo() {
-        const st = document.getElementById("mq-status"), btn = document.getElementById("mq-btn");
-        const fechar = document.getElementById("mq-fechar");
-        document.getElementById("mq-copiar").onclick = async () => {
-          try { await navigator.clipboard.writeText(document.getElementById("mq-regras").value); st.textContent = "Regras copiadas."; }
-          catch (_) { document.getElementById("mq-regras").select(); }
-        };
-        const mostrarFeito = (d) => {
-          st.innerHTML = `✅ Dados trazidos em ${esc(new Date(d.em).toLocaleString("pt-BR"))}: ${Number(d.pacientesCopiados) || 0} paciente(s) e ${Number(d.avaliacoesCopiadas) || 0} questionário(s) copiados (o banco antigo tinha ${Number(d.pacientesAntigo) || 0} e ${Number(d.avaliacoesAntigo) || 0}).`;
-          btn.style.display = "none"; fechar.style.display = "";
-        };
-        try {
-          const d = await getDoc(doc(db, "config", "mq"));
-          if (d.exists() && d.data().migradoTudo) { mostrarFeito(d.data()); return; }
-        } catch (e) { console.warn(e); }
-        st.textContent = "Ainda não foi feito.";
-        btn.style.display = "";
-        btn.onclick = async () => {
-          if (!confirm("Trazer todos os pacientes e questionários do banco antigo do MQ para o Fisio+?")) return;
-          btn.disabled = true;
-          try {
-            const m = await import("/fp-migrar-mq.js");
-            const r = await m.migrarTudoMQ(db, (t) => { st.textContent = t; });
-            mostrarFeito({ ...r, em: new Date().toISOString() });
-          } catch (e) {
-            console.error(e);
-            btn.disabled = false;
-            st.textContent = e.code === "permission-denied"
-              ? "Sem permissão: publique primeiro as regras novas do Fisio+ (firestore.rules) e tente de novo."
-              : "Não foi possível concluir. Verifique a internet e tente de novo (o que já foi copiado não se repete).";
-          }
-        };
-      }
 
       // ─── USO DO FISIO+ ───────────────────────────────────────────────────
       async function carregarUso() {

@@ -223,10 +223,10 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
     /* ─── MOBILE BOTTOM NAV ─── */
-    #bottom-nav-pro, #bottom-nav-admin { display: none; }
+    #bottom-nav-pro { display: none; }
     @media (max-width: 768px) {
       #sidebar { display: none; }
-      #bottom-nav-pro, #bottom-nav-admin {
+      #bottom-nav-pro {
         position: fixed; bottom: 0; left: 0; right: 0;
         background: rgba(22,27,34,0.97); backdrop-filter: blur(12px);
         border-top: 1px solid var(--border); z-index: 100;
@@ -234,7 +234,6 @@
         display: none;
       }
       #bottom-nav-pro.visible { display: flex !important; }
-      #bottom-nav-admin.visible { display: flex !important; }
       .bottom-nav-item {
         flex: 1; display: flex; flex-direction: column; align-items: center;
         gap: 2px; padding: 6px 2px; cursor: pointer;
@@ -544,12 +543,6 @@
     <button class="nav-item" onclick="navigateTo('favorites')" id="nav-favorites"><span class="icon">⭐</span> Favoritos</button>
     <button class="nav-item" onclick="navigateTo('plans')" id="nav-plans"><span class="icon">📋</span> Planos</button>
     <button class="nav-item" onclick="openPatients()" id="nav-patients"><span class="icon">👥</span> Pacientes</button>
-    <div id="admin-nav" class="hidden">
-      <div class="nav-section">Admin</div>
-      <button class="nav-item" onclick="navigateTo('manage-exercises')" id="nav-manage-exercises"><span class="icon">➕</span> Gerenciar Exercícios</button>
-      <button class="nav-item" onclick="navigateTo('users')" id="nav-users"><span class="icon">👥</span> Usuários</button>
-      <button class="nav-item" onclick="navigateTo('suggestions')" id="nav-suggestions"><span class="icon">💡</span> Sugestões</button>
-    </div>
     <div class="nav-section" style="margin-top:auto;">Mais</div>
     <button class="nav-item" onclick="openSuggestionModal()" id="nav-suggest"><span class="icon">💡</span> Sugerir Exercício</button>
     <button class="nav-item" onclick="navigateTo('ortoflix')" id="nav-ortoflix"><span class="icon">🎬</span> OrtoFlix</button>
@@ -574,29 +567,6 @@
     </button>
   </nav>
 
-  <!-- BOTTOM NAV MOBILE — Admin -->
-  <nav id="bottom-nav-admin" class="hidden">
-    <button class="bottom-nav-item active" onclick="navigateTo('dashboard')" id="bnav-admin-dashboard">
-      <span class="bnav-icon">🏠</span>Home
-    </button>
-    <button class="bottom-nav-item" onclick="navigateTo('manage-exercises')" id="bnav-admin-manage">
-      <span class="bnav-icon">➕</span>Exercícios
-    </button>
-    <button class="bottom-nav-item" onclick="navigateTo('plans')" id="bnav-admin-plans">
-      <span class="bnav-icon">📋</span>Planos
-    </button>
-    <button class="bottom-nav-item" onclick="navigateTo('users')" id="bnav-admin-users">
-      <span style="position:relative;display:inline-block;">
-        <span class="bnav-icon">⏳</span>
-        <span id="badge-pending" class="hidden" style="position:absolute;top:-4px;right:-8px;background:#f85149;color:white;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;font-family:'Syne',sans-serif;"></span>
-      </span>
-      Pendentes
-    </button>
-    <button class="bottom-nav-item" onclick="navigateTo('suggestions')" id="bnav-admin-suggestions">
-      <span class="bnav-icon">💡</span>Sugestões
-    </button>
-  </nav>
-
   <main id="main">
     <!-- DASHBOARD -->
     <div id="page-dashboard">
@@ -607,22 +577,6 @@
         <div class="stat-card" id="stat-exercises-card"><div class="stat-icon orange">🏋️</div><div><div class="stat-value" id="stat-exercises">—</div><div class="stat-label">Exercícios cadastrados</div></div></div>
         <div class="stat-card" id="stat-plans-card"><div class="stat-icon blue">📋</div><div><div class="stat-value" id="stat-plans">—</div><div class="stat-label">Planos criados</div></div></div>
         <div class="stat-card" id="stat-favorites-card"><div class="stat-icon green">⭐</div><div><div class="stat-value" id="stat-favorites">—</div><div class="stat-label">Favoritos</div></div></div>
-        <!-- Cards Admin -->
-        <div class="stat-card" id="stat-users-card" style="display:none"><div class="stat-icon purple">👥</div><div><div class="stat-value" id="stat-users">—</div><div class="stat-label">Profissionais ativos</div></div></div>
-        <div class="stat-card" id="stat-pending-card" style="display:none;cursor:pointer;" onclick="navigateTo('users')">
-          <div class="stat-icon" style="background:rgba(210,153,34,0.15);color:var(--warning);position:relative;">
-            ⏳
-            <span id="badge-pending-icon" class="hidden" style="position:absolute;top:-6px;right:-6px;background:#f85149;color:white;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;font-family:'Syne',sans-serif;"></span>
-          </div>
-          <div><div class="stat-value" id="stat-pending">—</div><div class="stat-label">Cadastros pendentes</div></div>
-        </div>
-        <div class="stat-card" id="stat-suggestions-card" style="display:none;cursor:pointer;" onclick="navigateTo('suggestions')">
-          <div class="stat-icon orange" style="position:relative;">
-            💡
-            <span id="badge-suggestions-icon" class="hidden" style="position:absolute;top:-6px;right:-6px;background:#f85149;color:white;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;font-family:'Syne',sans-serif;"></span>
-          </div>
-          <div><div class="stat-value" id="stat-suggestions">—</div><div class="stat-label">Sugestões pendentes</div></div>
-        </div>
       </div>
       <div class="card">
         <div class="card-header"><div class="card-title">🚀 Início Rápido</div></div>
@@ -632,16 +586,6 @@
           <button class="btn btn-secondary" onclick="openPatients()" style="justify-content:flex-start;">👥 Pacientes</button>
           <button class="btn btn-secondary" onclick="navigateTo('favorites')" style="justify-content:flex-start;">⭐ Meus Favoritos</button>
           <button class="btn btn-secondary" onclick="navigateTo('ortoflix')" style="justify-content:flex-start;border-color:var(--accent);color:var(--accent);">🎬 Conheça a OrtoFlix</button>
-        </div>
-        <div id="admin-quick" class="hidden">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
-            <button class="btn btn-secondary" onclick="navigateTo('manage-exercises')" style="justify-content:flex-start;">➕ Gerenciar Exercícios</button>
-            <button class="btn btn-secondary" onclick="navigateTo('users')" style="justify-content:flex-start;position:relative;">
-              👥 Usuários
-              <span id="badge-pending-dash" class="hidden" style="background:#f85149;color:white;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;margin-left:6px;font-family:'Syne',sans-serif;"></span>
-            </button>
-            <button class="btn btn-secondary" onclick="navigateTo('suggestions')" style="justify-content:flex-start;">💡 Sugestões</button>
-          </div>
         </div>
       </div>
     </div>
@@ -686,50 +630,6 @@
           <table>
             <thead><tr><th>Paciente</th><th>Exercícios</th><th>Criado em</th><th>Link</th><th>Ações</th></tr></thead>
             <tbody id="plans-table-body"><tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Nenhum plano criado ainda.</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- MANAGE EXERCISES -->
-    <div id="page-manage-exercises" class="hidden">
-      <div class="flex items-center justify-between mb-4">
-        <div><div class="page-title">Gerenciar Exercícios</div><div class="page-subtitle">Adicione e edite os exercícios da biblioteca</div></div>
-        <button class="btn btn-primary btn-sm" onclick="openExerciseModal()">➕ Novo Exercício</button>
-      </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Imagem</th><th>Nome</th><th>Tags</th><th>Ações</th></tr></thead>
-            <tbody id="manage-exercises-tbody"><tr><td colspan="4" class="text-center text-muted" style="padding:32px;">Carregando...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- USERS -->
-    <div id="page-users" class="hidden">
-      <div class="page-title">Usuários</div>
-      <div class="page-subtitle">Gerenciar profissionais cadastrados</div>
-      <div class="card">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody id="users-tbody"><tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Carregando...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- SUGGESTIONS (Admin) -->
-    <div id="page-suggestions" class="hidden">
-      <div class="page-title">Sugestões de Exercícios</div>
-      <div class="page-subtitle">Enviadas pelos profissionais cadastrados</div>
-      <div class="card">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Profissional</th><th>Sugestão</th><th>Detalhes</th><th>Data</th><th>Ações</th></tr></thead>
-            <tbody id="suggestions-tbody"><tr><td colspan="5" class="text-center text-muted" style="padding:32px;">Carregando...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1077,7 +977,6 @@
   </div>
 </div>
 
-<script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
   // ─── SERVICE WORKER COM AUTO-UPDATE ───────────────────────────────────
   let newWorker = null;
