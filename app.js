@@ -928,14 +928,21 @@ window.exportMyData = async (tipo) => {
       msg.textContent = `${planos.length} plano(s) exportado(s).`;
     } else {
       const limpo = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v && typeof v.toDate === "function" ? v.toDate().toISOString() : v)));
+      // Avaliações dos módulos (Testes Funcionais etc.); vazio se a regra ainda não foi publicada
+      let avaliacoes = [];
+      try {
+        const sa = await getDocs(query(collection(db, "assessments"), where("profId", "==", uid)));
+        avaliacoes = sa.docs.map((d) => ({ id: d.id, ...d.data(), pacienteNome: nomePac[d.data().patientId] || null }));
+      } catch (e) { console.warn("avaliações:", e.code || e); }
       const dados = {
         exportadoEm: new Date().toISOString(),
         conta: limpo({ name: currentUserData?.name, email: currentUser.email, tipo: currentUserData?.tipo, crefito: currentUserData?.crefito, profile: currentUserData?.profile || null }),
         pacientes: limpo(pacientes),
-        planos: limpo(planos.map((p) => ({ ...p, link: planLink(p.id), exerciciosNomes: itens(p).map((e) => nomeEx[e.id] || null) })))
+        planos: limpo(planos.map((p) => ({ ...p, link: planLink(p.id), exerciciosNomes: itens(p).map((e) => nomeEx[e.id] || null) }))),
+        avaliacoes: limpo(avaliacoes)
       };
       downloadFile(`fisioplus-copia-${hoje}.json`, JSON.stringify(dados, null, 2), "application/json");
-      msg.textContent = `Cópia completa: ${pacientes.length} paciente(s) e ${planos.length} plano(s).`;
+      msg.textContent = `Cópia completa: ${pacientes.length} paciente(s), ${planos.length} plano(s)${avaliacoes.length ? ` e ${avaliacoes.length} avaliação(ões)` : ""}.`;
     }
   } catch (e) {
     console.error(e);

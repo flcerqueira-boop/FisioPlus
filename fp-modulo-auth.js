@@ -68,11 +68,34 @@ try {
   emit("fp-auth", { estado: "erro" });
 }
 
+// Avaliações salvas na nuvem (carregado só quando usado):
+//   await FPAvaliacoes.salvar({ id?, patientId, tipo, data, resumo, dados }) → id
+//   await FPAvaliacoes.listar({ patientId, tipo }) / obter(id) / excluir(id)
+//   FPAvaliacoes.semPermissao(erro) → true se a regra ainda não foi publicada
+let _avMod = null;
+const _av = async () => {
+  try {
+    const [m, u] = await Promise.all([_avMod || (_avMod = import("/fp-avaliacoes.js")), usuarioPronto]);
+    return m.avaliacoesApi(db, u.uid);
+  } catch (e) { _avMod = null; throw e; }
+};
+window.FPAvaliacoes = {
+  salvar: async (a) => (await _av()).salvar(a),
+  listar: async (f) => (await _av()).listar(f),
+  obter: async (id) => (await _av()).obter(id),
+  excluir: async (id) => (await _av()).excluir(id),
+  semPermissao: (e) => !!e && (e.code === "permission-denied" || /permission/i.test(String(e.message || "")))
+};
+
 // Cadastro único de pacientes nos módulos (carregado só quando usado):
 //   FPPacientes.abrir({ modo: "gerenciar" })
 //   FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => ... })  // p.iniciais pronto
 let _pacMod = null;
 window.FPPacientes = {
+  async obter(id) {
+    const [m, u] = await Promise.all([_pacMod || (_pacMod = import("/fp-pacientes.js")), usuarioPronto]);
+    return m.pacientesApi(db, u.uid).obter(id);
+  },
   async abrir(opts = {}) {
     try {
       const [m, u] = await Promise.all([_pacMod || (_pacMod = import("/fp-pacientes.js")), usuarioPronto]);

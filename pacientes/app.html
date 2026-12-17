@@ -35,6 +35,7 @@ h1{font-family:var(--fp-font-title);font-size:22px;margin:4px 0 4px}
 .tl-item{position:relative;background:var(--fp-surface);border:1px solid var(--fp-border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .tl-item:before{content:"";position:absolute;left:-20px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--fp-accent);border:2px solid var(--fp-bg)}
 .tl-item.mq:before{background:var(--fp-info)}
+.tl-item.aval:before{background:var(--fp-success,#22c55e)}
 .tl-date{font-size:11px;color:var(--fp-text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
 .tl-t{font-weight:600;font-size:14px;margin-top:2px}
 .tl-s{font-size:12px;color:var(--fp-text-muted);margin-top:2px}
@@ -92,6 +93,7 @@ window.addEventListener("fp-auth", function (e) {
 <script type="module" onerror="window.dispatchEvent(new CustomEvent('fp-auth',{detail:{estado:'erro'}}))">
 import { db, usuarioPronto } from "/fp-modulo-auth.js";
 import { pacientesApi, montarPainel, esc, nomeCombina } from "/fp-pacientes.js";
+import { avaliacoesApi } from "/fp-avaliacoes.js";
 import {
   collection, doc, getDocs, updateDoc, query, where, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -101,6 +103,7 @@ const s0 = window.__sessaoInicial;
 const uid = s0 && FPSessao.liberado(s0.data) ? s0.uid : (await usuarioPronto).uid;
 
 const api = pacientesApi(db, uid);
+const avApi = avaliacoesApi(db, uid);
 let planos = null; // planos do profissional (carregados uma vez)
 
 function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 2200); }
@@ -133,8 +136,10 @@ async function vincular(planoId, paciente) {
 
 async function renderLinhaDoTempo(p, el) {
   el.innerHTML = `<div class="tl-h">🕒 Linha do tempo</div><div class="fpp-spin"></div>`;
-  let lista;
-  try { lista = await carregarPlanos(); }
+  let lista, avals = [];
+  // Avaliações dos módulos: se a regra ainda não foi publicada, só não aparecem.
+  const pAvals = avApi.listar({ patientId: p.id }).catch((e) => { console.warn("avaliações:", e.code || e); return []; });
+  try { [lista, avals] = await Promise.all([carregarPlanos(), pAvals]); }
   catch (e) { console.error(e); el.innerHTML = `<div class="tl-h">🕒 Linha do tempo</div><div class="tl-empty">Não foi possível carregar os planos. Verifique a internet.</div>`; return; }
 
   const itens = [];
@@ -145,6 +150,10 @@ async function renderLinhaDoTempo(p, el) {
   }));
   (p.evals || []).forEach((ev) => itens.push({
     tipo: "mq", data: dataBr(ev.date), t: `📝 Questionário ${esc(ev.q || "")}`, s: esc(ev.score || "")
+  }));
+  avals.forEach((a) => itens.push({
+    tipo: "aval", data: dataBr(a.data), id: a.id,
+    t: a.tipo === "marcha" ? "🚶 Marcha Lab" : "🦘 Testes Funcionais", s: esc(a.resumo || ""), mod: a.tipo
   }));
   itens.sort((a, b) => (b.data?.getTime() || 0) - (a.data?.getTime() || 0));
 
@@ -169,18 +178,22 @@ async function renderLinhaDoTempo(p, el) {
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}&amp;imprimir=1" target="_blank" rel="noopener">PDF</a>
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}" target="_blank" rel="noopener">Abrir</a>
           <button class="fpp-btn sec sm" data-desv="${esc(i.id)}">Desvincular</button></div>`
+        : i.tipo === "aval" ? `<div class="tl-a"><a class="fpp-btn sec sm" href="/${i.mod === "marcha" ? "marchalab" : "testes"}/app.html?aval=${encodeURIComponent(i.id)}#relatorio">Abrir relatório</a>
+          <button class="fpp-btn sec sm" data-excl-aval="${esc(i.id)}">Excluir</button></div>`
         : `<div class="tl-a"><a class="fpp-btn sec sm" href="/mq/app.html">Abrir no MQ</a></div>`}
       </div>`).join("")}</div>`
-    : `<div class="tl-empty">Ainda não há registros para este paciente.<br>Planos de exercícios vinculados e questionários do MQ aparecem aqui.</div>`}
+    : `<div class="tl-empty">Ainda não há registros para este paciente.<br>Planos de exercícios vinculados, questionários do MQ e Testes Funcionais salvos na ficha aparecem aqui.</div>`}
     ${outros.length ? `<details class="outros"><summary>Vincular outro plano sem paciente (${outros.length})</summary>${outros.map(linhaSolta).join("")}</details>` : ""}
     <div class="tl-a" style="margin-top:6px"><a class="fpp-btn sm" href="/?novoPlano=${encodeURIComponent(p.id)}">+ Novo plano para ${esc(p.name.split(" ")[0])}</a></div>
-    <div class="soon">Em breve: resultados dos Testes Funcionais e do Marcha Lab também entram nesta linha do tempo.</div>`;
+    <div class="tl-a"><a class="fpp-btn sec sm" href="/testes/app.html">🦘 Testes Funcionais</a></div>
+    <div class="soon">Em breve: resultados do Marcha Lab também entram nesta linha do tempo.</div>`;
 
   el.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     try {
       if (b.dataset.vinc) { b.disabled = true; await vincular(b.dataset.vinc, p); toast("Plano vinculado."); renderLinhaDoTempo(p, el); }
       if (b.dataset.desv) { if (!confirm("Desvincular este plano do paciente? O plano e o link continuam funcionando.")) return; await vincular(b.dataset.desv, null); toast("Plano desvinculado."); renderLinhaDoTempo(p, el); }
+      if (b.dataset.exclAval) { if (!confirm("Excluir esta avaliação da ficha do paciente? Não dá para desfazer.")) return; b.disabled = true; await avApi.excluir(b.dataset.exclAval); toast("Avaliação excluída."); renderLinhaDoTempo(p, el); }
       if (b.dataset.copiar) { await navigator.clipboard.writeText(linkPlano(b.dataset.copiar)); toast("Link copiado!"); }
     } catch (err) { console.error(err); b.disabled = false; toast("Não foi possível salvar. Verifique a internet."); }
   };

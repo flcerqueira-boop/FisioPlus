@@ -93,8 +93,9 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
     composto (Plisky 2006).
   - Falha: assimetria anterior ≥ 4 cm ou composto < 94%.
   - Assimetria ≥ 4 cm na posteromedial ou posterolateral gera só "alerta".
-- Testes e Marcha Lab usam **só as iniciais** do paciente. Hoje os dados ficam
-  no aparelho (localStorage).
+- Testes e Marcha Lab usam **só as iniciais** do paciente. Os dados ficam no
+  aparelho (localStorage) e só vão para a nuvem quando o profissional toca em
+  "Salvar na ficha do paciente" (Testes Funcionais; Marcha Lab ainda não).
 
 ## Roteiro (nesta ordem)
 
@@ -102,9 +103,11 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
 2. ✅ Cadastro único de pacientes, com linha do tempo e vínculo de planos
    (publicado em 17/12/2026).
 3. ⏳ **Testes Funcionais (e Marcha Lab) salvos na nuvem, ligados ao paciente.**
-   - Entram na linha do tempo e permitem comparar avaliações (ex.: LSI aos 6 e
-     aos 9 meses).
-   - **Precisa de regra nova no Firestore**: o dono publica antes.
+   - Testes Funcionais: pronto no branch `claude/testes-nuvem` (coleção
+     `assessments`, tabela "Evolução" no relatório, linha do tempo, abrir por
+     `?aval=<id>`, exportação). **Aguarda o dono publicar a regra
+     `assessments`** do `firestore.rules` antes de ir ao ar.
+   - Marcha Lab: depois, no mesmo formato (`tipo: "marcha"`, já aceito pela regra).
 4. ⏸️ **Módulo de Dinamometria — EM ESPERA** por decisão do dono (17/12/2026):
    "vamos segurar o dinamômetro e fazer tudo que está ao nosso alcance com o
    que a gente tem hoje".
@@ -169,6 +172,17 @@ patients/{id}: { name, age (número), gender "F"|"M", condition, profId,
 ```
 
 O plano liga ao paciente pelo campo opcional `plans/{id}.patientId`.
+
+Avaliações dos módulos (`fp-avaliacoes.js`, `window.FPAvaliacoes`):
+
+```
+assessments/{id}: { profId, patientId, tipo "testes"|"marcha", data "dd/mm/aaaa",
+                    resumo (≤ 500), dados (mapa; inclui calc com os números-chave),
+                    createdAt (ISO), updatedAt (ISO) }
+```
+
+Só o dono lê (nunca pelo link do paciente): os dados clínicos ficam fora do
+documento `patients/{id}`.
 
 ## Como testar (no ambiente do Claude Code)
 

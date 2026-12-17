@@ -196,6 +196,30 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.get('profId', '') == request.auth.uid || isAdmin());
     }
 
+    // ─── Avaliações dos módulos (Testes Funcionais, Marcha Lab) ──────────
+    // Dados clínicos ficam SEPARADOS do documento do paciente (que abre pelo
+    // link do MQ): aqui só o profissional dono lê, nunca pelo link.
+    function assessmentOk() {
+      return request.resource.data.keys().hasOnly(['profId', 'patientId', 'tipo', 'data', 'resumo', 'dados', 'createdAt', 'updatedAt'])
+        && request.resource.data.patientId is string
+        && request.resource.data.patientId.size() > 0 && request.resource.data.patientId.size() <= 100
+        && request.resource.data.tipo in ['testes', 'marcha']
+        && shortString(request.resource.data.get('data', ''), 20)
+        && shortString(request.resource.data.get('resumo', ''), 500)
+        && request.resource.data.get('dados', {}) is map;
+    }
+    match /assessments/{id} {
+      allow read: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+      allow create: if isApproved()
+        && request.resource.data.profId == request.auth.uid
+        && assessmentOk();
+      allow update: if signedIn()
+        && resource.data.profId == request.auth.uid
+        && request.resource.data.profId == resource.data.profId
+        && assessmentOk();
+      allow delete: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
     // Qualquer coleção não listada acima fica fechada.
     match /{document=**} {
       allow read, write: if false;
