@@ -122,6 +122,15 @@ button.seg{cursor:pointer}
 .tag.apoio{background:var(--stance-soft); color:var(--stance)}
 .tag.balanco{background:var(--swing-soft); color:var(--swing)}
 .empty{color:var(--muted); padding:20px 0}
+.ligado{margin:10px 0 0; font-size:.85rem; background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.3); border-radius:10px; padding:8px 12px; grid-column:1/-1}
+.ligado .salvo{color:#22c55e; font-weight:700}
+.lnk{background:none; border:0; color:var(--muted); text-decoration:underline; cursor:pointer; font:inherit; padding:0 2px}
+.tbl{width:100%; border-collapse:collapse; font-size:.88rem; font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 6px; border-bottom:1px solid var(--line); text-align:center}
+.tbl th{font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl td.melhor{color:#22c55e}
+.tbl th.atual{color:var(--fp-accent,#f97316)}
 
 /* Barra fixa */
 .dock{position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px)); z-index:20}
@@ -426,7 +435,8 @@ const NORMS = {
 const state = {
   selected:new Set(),
   filter:"todas",
-  paciente:{id:"", lado:"Bilateral"},
+  paciente:{id:"", lado:"Bilateral", pid:"", nome:"", data:""},
+  avalId:"", // avaliação salva na ficha do paciente (assessments/{id})
   calc:{dist:"10", tempo:"", passos:"", idade:"", sexo:"F", ritmo:"habitual"},
   calcInReport:null,
   passo:{vel:"", unid:"kmh", d1:"",d2:"",d3:"", e1:"",e2:"",e3:""},
@@ -523,7 +533,8 @@ function viewAnalise(){
         <button type="button" class="pac-pick" data-pac-escolher>👥 Escolher do cadastro</button></div>
       <div class="field"><label for="pLado">Lado avaliado</label>
         <select id="pLado">${["Bilateral","Direito","Esquerdo"].map(l=>`<option ${state.paciente.lado===l?"selected":""}>${l}</option>`).join("")}</select></div>
-      <p class="hint full" style="grid-column:1/-1">Use só as iniciais (ou escolha do cadastro de pacientes, que preenche as iniciais). A análise fica neste aparelho e não é enviada.</p>
+      ${state.paciente.pid ? `<div class="ligado">🔗 Ligado ao cadastro: <b>${esc(state.paciente.nome || state.paciente.id)}</b>${state.avalId ? ` · <span class="salvo">salvo na ficha</span>` : ""} <button type="button" class="lnk" data-act="desligar">desligar</button></div>` : ""}
+      <p class="hint full" style="grid-column:1/-1">Use só as iniciais (ou escolha do cadastro de pacientes, que preenche as iniciais). A análise fica neste aparelho; para guardar no histórico do paciente e comparar avaliações, use “Salvar na ficha do paciente” no relatório.</p>
     </div>
     <div class="chips" role="group" aria-label="Filtrar por fase">${chips}</div>
     ${list || `<p class="empty">Nenhum desvio cadastrado para esta fase.</p>`}`;
@@ -567,12 +578,15 @@ function viewResultado(){
   return `${perfil ? FPPerfil.headerHtml(perfil) : ""}<div class="view-head">
       ${perfil && FPPerfil.hasAny(perfil) ? "" : `<p class="print-only"><strong>Marcha Lab | Prof. Felipe Cerqueira</strong></p>`}
       <h1>Relatório de análise da marcha</h1>
-      <div class="report-meta"><span>Data: ${hoje}</span>${state.paciente.id?`<span>Paciente: ${esc(state.paciente.id)}</span>`:""}<span>Lado: ${state.paciente.lado}</span></div>
+      <div class="report-meta"><span>Data: ${esc(state.paciente.data || hoje)}</span>${state.paciente.id?`<span>Paciente: ${esc(state.paciente.id)}</span>`:""}<span>Lado: ${state.paciente.lado}</span></div>
     </div>
     ${findings}${calcHtml}${passoHtml}
     <p class="disclaimer">As causas listadas são hipóteses a partir da observação. Confirme com o exame físico antes de definir a conduta. Ângulos e referências seguem Perry e Burnfield (2010) e Bohannon e Andrews (2011).</p>
+    <section class="finding" id="comparacao" ${state.paciente.pid ? "" : "hidden"}><h3>Evolução</h3><p class="empty">Carregando avaliações anteriores…</p></section>
     <div class="actions">
-      <button class="btn" id="pdfBtn">Salvar em PDF</button>
+      <button class="btn" data-act="salvar">💾 ${state.avalId ? "Atualizar na ficha do paciente" : "Salvar na ficha do paciente"}</button>
+      <button class="btn ghost" id="pdfBtn">Salvar em PDF</button>
+      ${state.paciente.pid ? `<button class="btn ghost" data-act="reavaliar">Nova avaliação deste paciente</button>` : ""}
       <button class="btn ghost" data-go="analise">Editar desvios</button>
       ${c?`<button class="btn ghost" id="rmCalc">Remover teste de 10 m</button>`:""}
       ${pe?`<button class="btn ghost" id="rmPasso">Remover passo na esteira</button>`:""}
@@ -747,6 +761,7 @@ function render(){
   $("#backBtn").hidden = !route || !VIEWS[route];
   $("#dock").hidden = route!=="analise";
   updateDock();
+  if(route==="resultado" && state.paciente.pid) carregarComparacao();
   window.scrollTo(0,0);
 }
 function go(route){ if(location.hash.replace("#","")===route) render(); else location.hash = route; }
@@ -756,6 +771,146 @@ function updateDock(){
   $("#dockBtn").disabled = n===0;
 }
 
+
+/* =========================================================
+   NUVEM — avaliação salva na ficha do paciente (assessments, tipo "marcha")
+   ========================================================= */
+const KEY = "fp_marcha_v1";
+const hojeBr = () => new Date().toLocaleDateString("pt-BR");
+const limpo = o => JSON.parse(JSON.stringify(o ?? null)); // sem undefined (Firestore não aceita)
+function salvarLocal(){
+  try { localStorage.setItem(KEY, JSON.stringify({ ...state, selected:[...state.selected] })); } catch(_){}
+}
+(function carregarLocal(){
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || "null"); if(!d) return;
+    state.selected = new Set(d.selected || []);
+    Object.assign(state.paciente, d.paciente || {});
+    ["calc","passo"].forEach(k => Object.assign(state[k], d[k] || {}));
+    state.calcInReport = d.calcInReport || null; state.passoInReport = d.passoInReport || null;
+    state.avalId = d.avalId || "";
+  } catch(_){}
+})();
+function novaAvaliacao(manterPaciente){
+  const { id, lado, pid, nome } = state.paciente;
+  state.selected = new Set(); state.calcInReport = null; state.passoInReport = null; state.avalId = "";
+  state.calc = {dist:"10", tempo:"", passos:"", idade:state.calc.idade, sexo:state.calc.sexo, ritmo:"habitual"};
+  state.passo = {vel:"", unid:"kmh", d1:"",d2:"",d3:"", e1:"",e2:"",e3:""};
+  state.paciente = manterPaciente ? { id, lado, pid, nome, data:"" } : { id:"", lado:"Bilateral", pid:"", nome:"", data:"" };
+}
+function ligarPaciente(p){
+  if(state.paciente.pid !== p.id) state.avalId = "";
+  state.paciente.pid = p.id;
+  state.paciente.nome = String(p.name || "").split(" ")[0];
+  state.paciente.id = p.iniciais;
+  if(p.age && !state.calc.idade) state.calc.idade = String(p.age);
+  if(p.gender) state.calc.sexo = p.gender === "M" ? "M" : "F";
+}
+function calcAtual(){
+  const c = state.calcInReport, pe = state.passoInReport, r1 = (n,d=2) => n == null ? null : Math.round(n * 10**d) / 10**d;
+  return {
+    desvios: state.selected.size,
+    vel: c ? r1(c.v) : null, cad: c && c.cad ? r1(c.cad,0) : null, pct: c && c.pct ? r1(c.pct,0) : null,
+    passoD: pe ? r1(pe.cD*100,0) : null, passoE: pe ? r1(pe.cE*100,0) : null, si: pe ? r1(pe.si,1) : null
+  };
+}
+function resumoCurto(c){
+  const partes = [`Desvios observados: ${c.desvios}`];
+  if(c.vel != null) partes.push(`10 m: ${fmt(c.vel)} m/s${c.pct != null ? ` (${fmt(c.pct,0)}% do previsto)` : ""}`);
+  if(c.si != null) partes.push(`Esteira: passo D ${fmt(c.passoD,0)} cm / E ${fmt(c.passoE,0)} cm, simetria ${fmt(c.si,1)}%`);
+  return partes.join(" | ");
+}
+const temAlgo = () => state.selected.size || state.calcInReport || state.passoInReport;
+async function salvarNaNuvem(btn){
+  if(!window.FPAvaliacoes){ alert("Ainda carregando. Tente de novo em instantes."); return; }
+  if(!temAlgo()){ toast("Marque desvios ou adicione um teste antes de salvar."); return; }
+  if(!state.paciente.pid){
+    if(!window.FPPacientes){ alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+    FPPacientes.abrir({modo:"escolher", onEscolher:p=>{ ligarPaciente(p); salvarLocal(); salvarNaNuvem(); }});
+    return;
+  }
+  if(btn) btn.disabled = true;
+  const p = state.paciente, calc = calcAtual();
+  if(!p.data) p.data = hojeBr();
+  try {
+    state.avalId = await FPAvaliacoes.salvar({
+      id: state.avalId, patientId: p.pid, tipo: "marcha", data: p.data, resumo: resumoCurto(calc),
+      dados: limpo({ paciente:{ id:p.id, lado:p.lado }, desvios:[...state.selected], calc:state.calc, passo:state.passo,
+        calcRes:state.calcInReport, passoRes:state.passoInReport, numeros:calc })
+    });
+    salvarLocal(); render(); toast(`Salvo na ficha de ${p.nome || p.id}.`);
+  } catch(e){
+    console.error(e);
+    if(btn) btn.disabled = false;
+    alert(FPAvaliacoes.semPermissao(e) ? "O salvamento na nuvem ainda não foi liberado no servidor. A avaliação continua neste aparelho." : "Não foi possível salvar. Verifique a internet e tente de novo.");
+  }
+}
+async function carregarComparacao(){
+  const el = $("#comparacao"); if(!el || !window.FPAvaliacoes) return;
+  const pid = state.paciente.pid;
+  let lista;
+  try { lista = await FPAvaliacoes.listar({ patientId: pid, tipo: "marcha" }); }
+  catch(e){ el.innerHTML = `<h3>Evolução</h3><p class="empty">Não foi possível carregar as avaliações anteriores.</p>`; return; }
+  if($("#comparacao") !== el || state.paciente.pid !== pid) return;
+  const atual = calcAtual();
+  let cols = lista.slice().reverse().map(a => ({ data:a.data, n: a.id === state.avalId ? atual : (a.dados?.numeros || {}), esta: a.id === state.avalId }));
+  if(!state.avalId) cols.push({ data:"Atual", n:atual, esta:true, nova:true });
+  cols = cols.slice(-5);
+  if(cols.length < 2){
+    el.innerHTML = `<h3>Evolução</h3><p class="empty">${lista.length ? "Esta é a primeira avaliação salva deste paciente." : "Ainda não há avaliações salvas deste paciente."} Salve as próximas para comparar a evolução aqui.</p>`;
+    return;
+  }
+  // maior: true = subir é melhor; false = descer é melhor; null = só mostra
+  const linhas = [
+    { t:"Velocidade 10 m", k:"vel", suf:" m/s", d:2, maior:true },
+    { t:"% do previsto", k:"pct", suf:"%", d:0, maior:true },
+    { t:"Cadência 10 m", k:"cad", suf:" p/min", d:0, maior:null },
+    { t:"Passo D (esteira)", k:"passoD", suf:" cm", d:0, maior:null },
+    { t:"Passo E (esteira)", k:"passoE", suf:" cm", d:0, maior:null },
+    { t:"Índice de simetria", k:"si", suf:"%", d:1, maior:false },
+    { t:"Desvios observados", k:"desvios", suf:"", d:0, maior:false }
+  ].filter(l => cols.some(c => c.n[l.k] != null));
+  el.innerHTML = `<h3>Evolução</h3><p class="hint">Avaliações salvas deste paciente (até as 5 mais recentes).</p>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Medida</th>${cols.map(c=>`<th class="${c.esta?"atual":""}">${esc(c.data||"—")}${c.nova?"<br><small>(não salva)</small>":c.esta?"<br><small>(esta)</small>":""}</th>`).join("")}</tr></thead><tbody>
+    ${linhas.map(l=>{
+      const vals = cols.map(c=>c.n[l.k]);
+      return `<tr><td>${l.t}</td>${vals.map((v,i)=>{
+        const ant = i>0 ? vals[i-1] : null;
+        const melhorou = l.maior!=null && v!=null && ant!=null && (l.maior ? v>ant : v<ant);
+        return `<td class="${melhorou?"melhor":""}">${v==null?"—":fmt(v,l.d)+l.suf}${melhorou?(v>ant?" ↑":" ↓"):""}</td>`;
+      }).join("")}</tr>`;
+    }).join("")}
+    </tbody></table></div>`;
+}
+// /marchalab/app.html?aval=<id> abre uma avaliação salva (vindo da linha do tempo)
+async function abrirAvaliacaoDaUrl(){
+  const id = new URLSearchParams(location.search).get("aval");
+  if(!id || !window.FPAvaliacoes) return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  if(state.avalId === id){ go("resultado"); return; }
+  if(temAlgo() && !confirm("Abrir a avaliação salva? O que está marcado neste aparelho será substituído.")) return;
+  try {
+    const a = await FPAvaliacoes.obter(id);
+    if(!a){ alert("Avaliação não encontrada."); return; }
+    const d = a.dados || {};
+    novaAvaliacao(false);
+    state.selected = new Set(d.desvios || []);
+    Object.assign(state.calc, d.calc || {}); Object.assign(state.passo, d.passo || {});
+    state.calcInReport = d.calcRes || null; state.passoInReport = d.passoRes || null;
+    Object.assign(state.paciente, d.paciente || {}, { pid:a.patientId, data:a.data || "" });
+    state.avalId = a.id;
+    try { const pac = window.FPPacientes && await FPPacientes.obter(a.patientId); if(pac) state.paciente.nome = String(pac.name||"").split(" ")[0]; } catch(_){}
+    salvarLocal(); go("resultado"); toast("Avaliação aberta.");
+  } catch(e){
+    console.error(e);
+    alert("Não foi possível abrir a avaliação. Verifique a internet.");
+  }
+}
+let _avalUrlFeito = false;
+function tentarAvalDaUrl(){ if(_avalUrlFeito || !authUI.user || !window.FPAvaliacoes) return; _avalUrlFeito = true; abrirAvaliacaoDaUrl(); }
+document.addEventListener("DOMContentLoaded", tentarAvalDaUrl);
+window.addEventListener("fp-auth", e=>{ if(e.detail?.estado==="ok") setTimeout(tentarAvalDaUrl, 0); });
+
 /* =========================================================
    EVENTOS
    ========================================================= */
@@ -763,7 +918,7 @@ document.addEventListener("click", e=>{
   if(e.target.closest("[data-pacientes]")){ window.FPPacientes ? FPPacientes.abrir({modo:"gerenciar"}) : alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
   if(e.target.closest("[data-pac-escolher]")){
     if(!window.FPPacientes){ alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
-    FPPacientes.abrir({modo:"escolher", onEscolher:p=>{ state.paciente.id = p.iniciais; render(); toast(`Paciente: ${p.iniciais}`); }});
+    FPPacientes.abrir({modo:"escolher", onEscolher:p=>{ ligarPaciente(p); salvarLocal(); render(); toast(`Paciente: ${p.iniciais}`); }});
     return;
   }
   const goEl = e.target.closest("[data-go]");
@@ -777,7 +932,23 @@ document.addEventListener("click", e=>{
   if(e.target.id==="addPasso"){ state.passoInReport = computePasso(); toast("Medida adicionada ao relatório"); return; }
   if(e.target.id==="rmPasso"){ state.passoInReport = null; render(); return; }
   if(e.target.id==="pdfBtn"){ window.print(); return; }
+  const act = e.target.closest("[data-act]");
+  if(act){
+    const a = act.dataset.act;
+    if(a==="salvar") salvarNaNuvem(act);
+    if(a==="desligar"){ state.paciente.pid = ""; state.paciente.nome = ""; state.avalId = ""; salvarLocal(); render(); toast("Desligado do cadastro."); }
+    if(a==="reavaliar"){
+      if(!confirm("Começar uma nova avaliação deste paciente? Os desvios e testes serão limpos (o que já foi salvo na ficha continua lá).")) return;
+      novaAvaliacao(true); salvarLocal(); go("analise"); toast("Nova avaliação iniciada.");
+    }
+  }
 });
+// Guarda a avaliação em andamento no aparelho (não perde ao fechar a página)
+// (registrados depois dos handlers acima: o estado já está atualizado aqui)
+document.addEventListener("change", ()=>salvarLocal());
+document.addEventListener("input", ()=>{ clearTimeout(salvarLocal._t); salvarLocal._t = setTimeout(salvarLocal, 300); });
+document.addEventListener("click", e=>{ if(e.target.closest("#addCalc,#rmCalc,#addPasso,#rmPasso")) salvarLocal(); });
+window.addEventListener("pagehide", ()=>salvarLocal());
 document.addEventListener("change", e=>{
   if(e.target.dataset.dev){
     const id = e.target.dataset.dev;
@@ -785,8 +956,10 @@ document.addEventListener("change", e=>{
     updateDock();
   }
   if(e.target.id==="pLado") state.paciente.lado = e.target.value;
-  if(e.target.dataset.c){ state.calc[e.target.dataset.c] = e.target.value; $("#calcOut").innerHTML = calcResultsHtml(); }
-  if(e.target.dataset.p){ state.passo[e.target.dataset.p] = e.target.value; $("#passoOut").innerHTML = passoResultsHtml(); }
+  // Campos de texto já atualizam no "input"; redesenhar aqui (ao sair do campo)
+  // trocava o botão "Adicionar ao relatório" no meio do toque.
+  if(e.target.dataset.c && e.target.tagName!=="INPUT"){ state.calc[e.target.dataset.c] = e.target.value; $("#calcOut").innerHTML = calcResultsHtml(); }
+  if(e.target.dataset.p && e.target.tagName!=="INPUT"){ state.passo[e.target.dataset.p] = e.target.value; $("#passoOut").innerHTML = passoResultsHtml(); }
 });
 document.addEventListener("input", e=>{
   if(e.target.id==="pId") state.paciente.id = e.target.value;

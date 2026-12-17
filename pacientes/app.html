@@ -178,15 +178,14 @@ async function renderLinhaDoTempo(p, el) {
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}&amp;imprimir=1" target="_blank" rel="noopener">PDF</a>
           <a class="fpp-btn sec sm" href="${esc(linkPlano(i.id))}" target="_blank" rel="noopener">Abrir</a>
           <button class="fpp-btn sec sm" data-desv="${esc(i.id)}">Desvincular</button></div>`
-        : i.tipo === "aval" ? `<div class="tl-a"><a class="fpp-btn sec sm" href="/${i.mod === "marcha" ? "marchalab" : "testes"}/app.html?aval=${encodeURIComponent(i.id)}#relatorio">Abrir relatório</a>
+        : i.tipo === "aval" ? `<div class="tl-a"><a class="fpp-btn sec sm" href="/${i.mod === "marcha" ? "marchalab" : "testes"}/app.html?aval=${encodeURIComponent(i.id)}#${i.mod === "marcha" ? "resultado" : "relatorio"}">Abrir relatório</a>
           <button class="fpp-btn sec sm" data-excl-aval="${esc(i.id)}">Excluir</button></div>`
         : `<div class="tl-a"><a class="fpp-btn sec sm" href="/mq/app.html">Abrir no MQ</a></div>`}
       </div>`).join("")}</div>`
-    : `<div class="tl-empty">Ainda não há registros para este paciente.<br>Planos de exercícios vinculados, questionários do MQ e Testes Funcionais salvos na ficha aparecem aqui.</div>`}
+    : `<div class="tl-empty">Ainda não há registros para este paciente.<br>Planos de exercícios vinculados, questionários do MQ, Testes Funcionais e Marcha Lab salvos na ficha aparecem aqui.</div>`}
     ${outros.length ? `<details class="outros"><summary>Vincular outro plano sem paciente (${outros.length})</summary>${outros.map(linhaSolta).join("")}</details>` : ""}
     <div class="tl-a" style="margin-top:6px"><a class="fpp-btn sm" href="/?novoPlano=${encodeURIComponent(p.id)}">+ Novo plano para ${esc(p.name.split(" ")[0])}</a></div>
-    <div class="tl-a"><a class="fpp-btn sec sm" href="/testes/app.html">🦘 Testes Funcionais</a></div>
-    <div class="soon">Em breve: resultados do Marcha Lab também entram nesta linha do tempo.</div>`;
+    <div class="tl-a"><a class="fpp-btn sec sm" href="/testes/app.html">🦘 Testes Funcionais</a> <a class="fpp-btn sec sm" href="/marchalab/app.html">🚶 Marcha Lab</a></div>`;
 
   el.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b) return;

@@ -597,7 +597,7 @@ async function carregarComparacao(){
       return `<tr><td>${l.t}</td>${vals.map((v, i) => {
         const ant = i > 0 ? vals[i - 1] : null;
         const melhorou = v != null && ant != null && (l.maior ? v > ant : v < ant);
-        return `<td class="${melhorou ? "melhor" : ""}">${v == null ? "—" : fmt(v) + l.suf}${melhorou ? " ↑" : ""}</td>`;
+        return `<td class="${melhorou ? "melhor" : ""}">${v == null ? "—" : fmt(v) + l.suf}${melhorou ? (v > ant ? " ↑" : " ↓") : ""}</td>`;
       }).join("")}</tr>`;
     }).join("")}
     </tbody></table></div>`;

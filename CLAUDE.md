@@ -108,7 +108,8 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
   - Assimetria ≥ 4 cm na posteromedial ou posterolateral gera só "alerta".
 - Testes e Marcha Lab usam **só as iniciais** do paciente. Os dados ficam no
   aparelho (localStorage) e só vão para a nuvem quando o profissional toca em
-  "Salvar na ficha do paciente" (Testes Funcionais; Marcha Lab ainda não).
+  "Salvar na ficha do paciente" (Testes Funcionais e Marcha Lab). O Marcha
+  Lab guarda a avaliação em andamento em `fp_marcha_v1`.
 
 ## Roteiro (nesta ordem)
 
@@ -119,7 +120,9 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
    - ✅ Testes Funcionais: publicado em 17/12/2026 (coleção `assessments`,
      regra publicada pelo dono; tabela "Evolução" no relatório, linha do tempo,
      abrir por `?aval=<id>`, exportação).
-   - Marcha Lab: depois, no mesmo formato (`tipo: "marcha"`, já aceito pela regra).
+   - Marcha Lab: pronto no branch `claude/marcha-nuvem` (`tipo: "marcha"`;
+     Evolução com velocidade 10 m, % do previsto, cadência, passos na
+     esteira, simetria e nº de desvios). Não precisa de regra nova.
 4. ⏸️ **Módulo de Dinamometria — EM ESPERA** por decisão do dono (17/12/2026):
    "vamos segurar o dinamômetro e fazer tudo que está ao nosso alcance com o
    que a gente tem hoje".
