@@ -130,6 +130,11 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
    - Dúvida já respondida: é módulo próprio ou parte dos Testes Funcionais?
      Ainda decidir com o dono.
 5. ⏳ **MQ (questionários):** conseguir o código-fonte original ou reconstruir.
+   - ⚠️ **Descoberto em 17/12/2026:** o `mq/app.js` usa OUTRO projeto Firebase,
+     `fisioq-b2c0a` (login anônimo + `window.__fisioplusUser.uid` como profId).
+     Os pacientes e avaliações do MQ ficam LÁ, não no `fisioplus-cd92b`.
+     Por isso o cadastro único do hub e o MQ NÃO se enxergam hoje (premissa
+     "mesma coleção do MQ" estava errada). Solução a decidir com o dono.
    - O `mq/app.js` é um bundle React minificado. O repositório `FisioQ` tem a
      mesma versão minificada, não o código original.
    - Hoje o MQ ainda mostra os pacientes arquivados.
