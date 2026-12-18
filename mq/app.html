@@ -1,148 +1,736 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>MQ - Questionários | Fisio+ by OrtoFlix</title>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MQ - Questionários | Fisio+ by OrtoFlix</title>
+<meta name="description" content="Questionários funcionais da fisioterapia ortopédica (IKDC, Lysholm, WOMAC, FAAM, DASH, Oswestry e outros) com escore automático e link para o paciente.">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Questionários">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+<!-- Google Analytics (sem dados do paciente na URL) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-NWKJWZLST0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function () {
+    var u = new URL(window.location.href);
+    ['p', 'pid', 'plan', 'q', 'token'].forEach(function (k) { if (u.searchParams.has(k)) u.searchParams.set(k, 'x'); });
+    gtag('config', 'G-NWKJWZLST0', { page_location: u.toString(), page_title: document.title });
+  })();
+</script>
+<link rel="stylesheet" href="/fisioplus.css">
+<script src="/fisioplus-perfil.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0; background:var(--fp-bg); color:var(--fp-text); font-family:var(--fp-font-body); font-size:16px; line-height:1.55; padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-family:var(--fp-font-title); line-height:1.15; margin:0}
+button,input,select,textarea{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--fp-accent); outline-offset:2px; border-radius:6px}
+.wrap{max-width:720px; margin:0 auto; padding:0 20px 60px}
+.brand{display:flex; flex-direction:column; gap:3px}
+.brand-row{display:flex; align-items:center; gap:6px}
+.brand-row img{width:24px; height:24px}
+.pac-pick{display:inline-block;margin-top:6px;background:none;border:0;padding:2px 0;color:var(--fp-accent);font-size:13px;cursor:pointer;font-weight:600}
+@media print{.pac-pick,[data-pacientes]{display:none!important}}
+.back{background:none; border:0; padding:8px 0; margin-top:10px; color:var(--fp-text-muted); cursor:pointer; font-weight:500}
+.back:hover{color:var(--fp-text)}
+[hidden]{display:none !important}
 
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NWKJWZLST0"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      // Remove dados do paciente da URL enviada ao Google Analytics (LGPD).
-      (function () {
-        var u = new URL(window.location.href);
-        ['p', 'pid', 'plan', 'q'].forEach(function (k) { if (u.searchParams.has(k)) u.searchParams.set(k, 'x'); });
-        gtag('config', 'G-NWKJWZLST0', { page_location: u.toString(), page_title: document.title });
-      })();
-    </script>
+/* Início */
+.hero{padding:26px 0 4px}
+.hero h1{font-size:clamp(2rem,7vw,2.8rem); font-weight:800; letter-spacing:-.02em; max-width:15ch}
+.hero p{color:var(--fp-text-muted); margin:12px 0 0; max-width:54ch}
+.modules{margin:24px 0; border-top:1px solid var(--fp-border)}
+.module{display:grid; grid-template-columns:auto 1fr auto; gap:4px 14px; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--fp-border); padding:18px 4px; cursor:pointer; align-items:center}
+.module .ic{grid-row:1/3; width:44px; height:44px; border-radius:12px; background:var(--fp-accent-soft); display:flex; align-items:center; justify-content:center; font-size:20px}
+.module h2{font-size:1.15rem; font-weight:700}
+.module p{grid-column:2; margin:0; color:var(--fp-text-muted); font-size:.92rem}
+.module .chev{grid-row:1/3; grid-column:3; font-size:1.6rem; color:var(--fp-text-muted)}
+.module:hover h2{color:var(--fp-accent)}
+.module .done{font-size:.75rem; font-weight:700; color:var(--fp-success); margin-left:6px; font-family:var(--fp-font-body)}
 
-    <meta name="theme-color" content="#0d1117"/>
-    <!-- Baixa o MQ enquanto o login é conferido (em vez de só depois) -->
-    <link rel="modulepreload" href="/mq/app.js" crossorigin/>
+/* Títulos e textos */
+.view-head{padding:6px 0 4px}
+.view-head h1{font-size:clamp(1.6rem,5.5vw,2.1rem); font-weight:800; letter-spacing:-.01em}
+.view-head p{color:var(--fp-text-muted); margin:8px 0 0; max-width:58ch}
+.section-title{font-size:1.02rem; font-weight:700; margin:26px 0 8px}
+.hint{font-size:.82rem; color:var(--fp-text-muted); margin:6px 0 0}
 
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-      import {
-        initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence,
-        onAuthStateChanged
-      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-      import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+/* Formulários */
+.fields{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 4px}
+.field{display:flex; flex-direction:column; gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:.82rem; font-weight:500; color:var(--fp-text-muted)}
+.field input,.field select{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:10px 12px; min-height:46px; width:100%; outline:none}
+.field input:focus,.field select:focus{border-color:var(--fp-accent)}
 
-      // MESMA config e MESMO nome (padrão, sem 2º parâmetro) que o index.html
-      // principal do Fisio+ usa. Isso é essencial: é o que permite enxergar a
-      // sessão já aberta lá, sem pedir login de novo aqui.
-      const firebaseConfig = {
-        apiKey: "AIzaSyDe_7GdbVfwcVeG19lj_4ZkL0zKZaLP68o",
-        authDomain: "fisioplus-cd92b.firebaseapp.com",
-        projectId: "fisioplus-cd92b",
-        storageBucket: "fisioplus-cd92b.firebasestorage.app",
-        messagingSenderId: "137208430197",
-        appId: "1:137208430197:web:6be479df7f7bc7fb31023c"
-      };
+/* Cartão de teste */
+.test{background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:var(--fp-radius-lg); padding:16px; margin:14px 0}
+.test h3{font-size:1.05rem; font-weight:700}
+.test .desc{color:var(--fp-text-muted); font-size:.88rem; margin:4px 0 12px}
+.trials{display:grid; grid-template-columns:minmax(92px,1.3fr) repeat(var(--n),minmax(0,1fr)) minmax(56px,.9fr); gap:6px; align-items:center}
+.trials .h{font-size:.72rem; font-weight:700; color:var(--fp-text-muted); text-transform:uppercase; letter-spacing:.04em; text-align:center}
+.trials .h:first-child{text-align:left}
+.trials .side{font-size:.86rem; font-weight:600; line-height:1.2}
+.trials .side small{display:block; font-weight:400; color:var(--fp-text-muted); font-size:.74rem}
+.trials input{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:8px; padding:9px 6px; min-height:44px; width:100%; text-align:center; outline:none; font-variant-numeric:tabular-nums}
+.trials input:focus{border-color:var(--fp-accent)}
+.trials .val{text-align:center; font-weight:700; font-variant-numeric:tabular-nums; font-size:.95rem}
+.trials .val small{display:block; font-weight:400; color:var(--fp-text-muted); font-size:.7rem}
 
-      const app = initializeApp(firebaseConfig);
-      // Sem o login com Google (popup/redirect): o Fisio+ só usa e-mail e senha,
-      // e esse módulo baixava scripts e um iframe extra a cada abertura.
-      const auth = initializeAuth(app, {
-        persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
-      });
-      const db = getFirestore(app);
-      // O MQ (app.js) usa o MESMO banco do Fisio+ (cadastro único de pacientes).
-      window.__MQ_FB = firebaseConfig;
+/* Resultado */
+.res{margin-top:14px; padding-top:12px; border-top:1px dashed var(--fp-border)}
+.res-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.res-big{font-family:var(--fp-font-title); font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums}
+.res-big small{font-family:var(--fp-font-body); font-size:.8rem; font-weight:500; color:var(--fp-text-muted); margin-right:6px}
+.pill{display:inline-block; font-size:.78rem; font-weight:700; padding:4px 10px; border-radius:999px}
+.pill.ok{background:var(--fp-success-soft); color:var(--fp-success)}
+.pill.warn{background:var(--fp-warning-soft); color:var(--fp-warning)}
+.pill.bad{background:var(--fp-danger-soft); color:var(--fp-danger)}
+.pill.na{background:var(--fp-surface2); color:var(--fp-text-muted)}
+.bar{position:relative; height:10px; background:var(--fp-surface2); border-radius:6px; margin:12px 0 22px}
+.bar i{position:absolute; left:0; top:0; bottom:0; border-radius:6px}
+.bar i.ok{background:var(--fp-success)} .bar i.warn{background:var(--fp-warning)} .bar i.bad{background:var(--fp-danger)}
+.bar .mark{position:absolute; top:-4px; width:2px; height:18px; background:var(--fp-text)}
+.bar .mark span{position:absolute; top:19px; left:50%; transform:translateX(-50%); font-size:.68rem; color:var(--fp-text-muted); white-space:nowrap}
+.bar .mark.lo span{left:auto; right:4px; transform:none}
+.bar .mark.hi span{left:4px; transform:none}
+.flags{margin:10px 0 0; padding:0; list-style:none}
+.flags li{font-size:.88rem; padding:6px 0 6px 22px; position:relative}
+.flags li::before{position:absolute; left:0; top:6px}
+.flags li.ok::before{content:"✓"; color:var(--fp-success); font-weight:700}
+.flags li.warn::before{content:"!"; color:var(--fp-warning); font-weight:800; left:5px}
+.flags li.bad::before{content:"✕"; color:var(--fp-danger); font-weight:700}
 
-      function mostrarErro(titulo, detalhe) {
-        document.getElementById('root').innerHTML = `
-          <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;padding:20px;">
-            <div style="text-align:center;color:white;font-family:sans-serif;max-width:500px;">
-              <div style="font-size:32px;margin-bottom:12px;">⚠️</div>
-              <div style="font-size:16px;font-weight:600;margin-bottom:8px;">${titulo}</div>
-              <div style="font-size:12px;color:rgba(255,255,255,0.6);word-break:break-all;text-align:left;background:rgba(0,0,0,0.3);padding:12px;border-radius:8px;margin-top:12px;">${detalhe}</div>
-              <a href="https://fisiomais.ortoflix.com" style="display:inline-block;margin-top:20px;color:#F97316;font-size:13px;">← Voltar pro Fisio+</a>
-            </div>
-          </div>`;
+/* Y-Balance: tabela de resumo */
+.tbl{width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 6px; border-bottom:1px solid var(--fp-border); text-align:center}
+.tbl th{font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--fp-text-muted); font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl td.flag-bad{color:var(--fp-danger); font-weight:700}
+.tbl td.flag-warn{color:var(--fp-warning); font-weight:700}
+
+/* Protocolo */
+.howto{background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:14px; padding:12px 16px; margin:16px 0}
+.howto summary{font-weight:700; cursor:pointer}
+.howto ol,.howto ul{margin:10px 0 0; padding-left:20px}
+.howto li{margin:6px 0; font-size:.92rem}
+.howto p{font-size:.88rem; color:var(--fp-text-muted); margin:10px 0 0}
+
+/* Ações */
+.actions{display:flex; flex-wrap:wrap; gap:10px; margin:22px 0}
+.btn{border:0; border-radius:var(--fp-radius); padding:13px 20px; font-family:var(--fp-font-title); font-weight:700; cursor:pointer; background:var(--fp-accent); color:var(--fp-on-accent); text-decoration:none; display:inline-block; text-align:center}
+.btn:hover{background:var(--fp-accent-hover)}
+.btn.ghost{background:transparent; color:var(--fp-text); border:1px solid var(--fp-border)}
+.btn.ghost:hover{border-color:var(--fp-accent)}
+.btn.danger{background:transparent; color:var(--fp-danger); border:1px solid var(--fp-border)}
+
+/* Relatório */
+.report-meta{display:flex; flex-wrap:wrap; gap:4px 18px; color:var(--fp-text-muted); font-size:.9rem; margin-top:10px}
+.verdict{border-radius:var(--fp-radius-lg); padding:16px 18px; margin:18px 0}
+.verdict.ok{background:var(--fp-success-soft); border:1px solid var(--fp-success)}
+.verdict.bad{background:var(--fp-danger-soft); border:1px solid var(--fp-danger)}
+.verdict.na{background:var(--fp-surface); border:1px solid var(--fp-border)}
+.verdict h2{font-size:1.15rem}
+.verdict p{margin:6px 0 0; font-size:.92rem}
+.disclaimer{font-size:.8rem; color:var(--fp-text-muted); margin-top:18px}
+.refs{font-size:.76rem; color:var(--fp-text-muted); margin-top:10px}
+.refs li{margin:3px 0}
+.print-only{display:none}
+.empty{color:var(--fp-text-muted); padding:8px 0}
+.ligado{margin:10px 0 0; font-size:.85rem; background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.3); border-radius:10px; padding:8px 12px}
+.ligado .salvo{color:var(--fp-success,#22c55e); font-weight:700}
+.lnk{background:none; border:0; color:var(--fp-text-muted); text-decoration:underline; cursor:pointer; font:inherit; padding:0 2px}
+.tbl td.melhor{color:var(--fp-success,#22c55e)}
+.tbl th.atual{color:var(--fp-accent)}
+
+.auth{max-width:440px; margin:40px auto 0}
+.auth h1{font-size:clamp(1.7rem,6vw,2.2rem); font-weight:800}
+.auth p{color:var(--fp-text-muted)}
+
+.toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--fp-text); color:var(--fp-bg); padding:10px 18px; border-radius:999px; font-size:.9rem; z-index:60; opacity:0; pointer-events:none; transition:opacity .2s; box-shadow:var(--fp-shadow)}
+.toast.show{opacity:1}
+
+@media (max-width:420px){
+  .trials{grid-template-columns:minmax(78px,1.1fr) repeat(var(--n),minmax(0,1fr)) minmax(50px,.8fr); gap:5px}
+  .trials input{padding:9px 2px; font-size:.95rem}
+  .fields{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff; color:#000; font-size:11pt}
+  .fp-header,.back,.actions,.no-print,.toast{display:none !important}
+  .wrap{max-width:none; padding:0}
+  .print-only{display:block}
+  .test,.verdict,.howto{break-inside:avoid; background:#fff !important; border-color:#999 !important}
+  .pill{border:1px solid currentColor}
+  .bar{border:1px solid #999}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+/* MQ */
+.center{text-align:center}
+.muted{color:var(--fp-text-muted); font-weight:400}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn.sm{padding:7px 12px; font-size:.8rem}
+.btn.wpp{background:#25D366; color:#fff}
+.run-head{position:sticky; top:0; z-index:5; background:var(--fp-bg); padding:12px 0 8px; border-bottom:1px solid var(--fp-border)}
+.run-t{font-family:var(--fp-font-title); font-weight:700; font-size:1.05rem}
+.prog{height:6px; background:var(--fp-surface2); border-radius:4px; margin:8px 0 4px; overflow:hidden}
+.prog i{display:block; height:100%; background:var(--fp-accent); transition:width .2s}
+.perg{border:1px solid var(--fp-border); background:var(--fp-surface); border-radius:var(--fp-radius-lg); padding:14px; margin:14px 0}
+.perg legend{float:left; width:100%; padding:0; margin:0 0 10px; font-weight:600; line-height:1.4}
+.perg legend + *{clear:both}
+.pn{display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; border-radius:12px; background:var(--fp-accent-soft); color:var(--fp-accent); font-size:.78rem; font-weight:700; margin-right:8px; padding:0 6px}
+.opts{display:flex; flex-direction:column; gap:8px}
+.opt{text-align:left; background:var(--fp-surface2); border:1.5px solid var(--fp-border); border-radius:10px; padding:12px 14px; min-height:48px; cursor:pointer; line-height:1.35}
+.opt:hover{border-color:var(--fp-accent)}
+.opt.on{border-color:var(--fp-accent); background:rgba(249,115,22,.14); font-weight:600}
+.kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0}
+.kpis.one{grid-template-columns:1fr}
+.kpis.three{grid-template-columns:repeat(3,1fr)}
+.kpi{background:var(--fp-surface2); border-radius:12px; padding:14px 10px; text-align:center}
+.kpi-l{font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--fp-text-muted); font-weight:700}
+.kpi-v{font-family:var(--fp-font-title); font-size:1.9rem; font-weight:800; color:var(--fp-accent); font-variant-numeric:tabular-nums}
+.kpi-v small{font-size:.9rem; color:var(--fp-text-muted); font-weight:600}
+.kpi-s{font-size:.85rem; color:var(--fp-text-muted)}
+.linkfield{width:100%; background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:10px 12px; font-size:.8rem; color:var(--fp-text-muted)}
+.hist h3{font-size:1rem}
+.spark{display:flex; align-items:flex-end; gap:6px; height:56px; margin:12px 0 4px}
+.spark i{flex:1; max-width:34px; background:var(--fp-accent); border-radius:4px 4px 0 0; opacity:.85}
+.tbl .up{color:var(--fp-success); font-weight:700}
+.tbl .down{color:var(--fp-danger); font-weight:700}
+.respostas .tbl td{text-align:left; font-size:.85rem}
+.respostas .tbl td:last-child,.respostas .tbl th:last-child{text-align:center}
+.big-ok{font-size:56px; margin-bottom:8px}
+.fpp-spin{width:26px;height:26px;border:3px solid #30363d;border-top-color:#f97316;border-radius:50%;animation:mqspin .8s linear infinite;margin:24px auto}
+@keyframes mqspin{to{transform:rotate(360deg)}}
+@media (max-width:420px){ .kpis.three{grid-template-columns:1fr 1fr 1fr; gap:6px} .kpi-v{font-size:1.5rem} }
+@media print{ .run-head{position:static} .kpi{border:1px solid #999} .kpi-v{color:#000} .respostas{display:block} }
+</style>
+</head>
+<body>
+<header class="fp-header">
+  <div class="fp-header-in">
+    <div class="brand">
+      <div class="brand-row">
+        <img src="/logo-mark.png" alt="">
+        <span class="fp-logo">Fisio<b>+</b></span>
+        <span style="color:var(--fp-text-muted);font-size:10px;">by OrtoFlix</span>
+      </div>
+      <div class="fp-module-name">Questionários Funcionais</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center" id="hdrBtns">
+      <button class="fp-back" type="button" data-pacientes>👥 Pacientes</button>
+      <a class="fp-back" href="/">← Voltar</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <button class="back" id="backBtn" hidden>‹ Início</button>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/mq/questionarios.js"></script>
+<script>
+/* =========================================================
+   MQ — Questionários Funcionais (reconstruído dentro do Fisio+)
+   Dados e fórmulas: /mq/questionarios.js (window.MQ), iguais ao MQ antigo.
+   Dois modos:
+   • profissional (login do Fisio+): escolhe o paciente, aplica no
+     consultório ou envia o link, vê o histórico e a evolução;
+   • paciente (link ?q=<questionário>&pid=<id>&p=<nome>): responde sem login.
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const app = $("#app");
+const esc = (v) => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const fmtN = (n) => n == null ? "—" : Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400); }
+const Q = MQ.Q;
+const PARAMS = new URLSearchParams(location.search);
+const MODO_LINK = !!PARAMS.get("q");
+
+/* =========================================================
+   ESTADO (no aparelho; nada de nome completo)
+   ========================================================= */
+const KEY = "fp_mq_v1";
+const blank = () => ({ paciente: { pid: "", nome: "", iniciais: "" }, run: null, ultimo: null });
+let state = (() => {
+  if (MODO_LINK) return blank();
+  try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) { return blank(); }
+})();
+const save = () => { if (!MODO_LINK) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+const primeiroNome = (n) => String(n || "").trim().split(/\s+/)[0] || "";
+
+/* =========================================================
+   CÁLCULO
+   ========================================================= */
+// resp = { idPergunta: índiceDaOpção } → { idPergunta: pontos } (como o MQ antigo)
+function pontos(qid, resp){
+  const o = {};
+  MQ.perguntas(qid).forEach((p) => { if (resp[p.id] != null) o[p.id] = p.scores[resp[p.id]]; });
+  return o;
+}
+const completo = (qid, resp) => MQ.perguntas(qid).every((p) => resp[p.id] != null);
+const calcular = (qid, resp) => Q[qid].calculate(pontos(qid, resp));
+
+/* =========================================================
+   RESULTADO (cartões)
+   ========================================================= */
+const caixa = (rot, val, sub) => `<div class="kpi"><div class="kpi-l">${esc(rot)}</div><div class="kpi-v">${val}</div>${sub ? `<div class="kpi-s">${sub}</div>` : ""}</div>`;
+function resultadoHtml(qid, r){
+  const q = Q[qid];
+  if (typeof r === "number"){
+    let sub = qid === "lysholm" ? MQ.lysholmClasse(r) : (MQ.maiorMelhor(qid) ? "Quanto maior, melhor" : "Quanto maior, pior");
+    return `<div class="kpis one">${caixa("Escore", `${fmtN(r)} <small>pts</small>`, esc(sub))}</div>`;
+  }
+  switch (qid){
+    case "faam": return `<div class="kpis">${caixa("AVD", `${r.avdPct}%`, `${r.avd}/84`)}${caixa("Esporte", `${r.sportPct}%`, `${r.sport}/32`)}</div>`;
+    case "startback": return `<div class="kpis three">${caixa("Risco", esc(r.risk), "")}${caixa("Total", `${r.total}<small>/9</small>`, "")}${caixa("Psicossocial", `${r.psychosocial}<small>/5</small>`, "")}</div>`;
+    case "ffir": return `<div class="kpis three">${caixa("Dor", r.dor, "")}${caixa("Incapacidade", r.inc, "")}${caixa("Total", r.total, "")}</div><p class="hint center">Quanto maior, maior a disfunção (0–100)</p>`;
+    case "fhsq": return `<div class="kpis">${caixa("Dor", r.dor, "")}${caixa("Função", r.func, "")}${caixa("Calçado", r.calc, "")}${caixa("Saúde geral", r.sg, "")}</div><div class="kpis one">${caixa("Total", r.total, "Quanto maior, melhor")}</div>`;
+    case "oswestry": return `<div class="kpis one">${caixa("Incapacidade", `${r.pct}%`, `${esc(r.level)} · ${r.total}/50 pts`)}</div>`;
+    case "pcs": case "tsk": case "csi": return `<div class="kpis one">${caixa("Escore", `${r.total} <small>pts</small>`, esc(r.level))}</div>`;
+    case "fiqr": return `<div class="kpis one">${caixa("Impacto", `${fmtN(r.total)} <small>pts</small>`, esc(r.level))}</div><div class="kpis three">${caixa("Função", r.func, "")}${caixa("Impacto global", r.global, "")}${caixa("Sintomas", r.sintomas, "")}</div>`;
+  }
+  return `<p class="empty">${esc(MQ.resumo(qid, r))}</p>`;
+}
+
+/* =========================================================
+   VISTAS — PROFISSIONAL
+   ========================================================= */
+function cartaoPaciente(){
+  const p = state.paciente;
+  if (!p.pid) return `<div class="ligado"><b>Nenhum paciente escolhido.</b> Escolha para salvar os resultados na ficha e enviar o link.
+      <div><button class="pac-pick" data-pac-escolher>👤 Escolher paciente</button></div></div>`;
+  return `<div class="ligado">Paciente: <b>${esc(p.nome || p.iniciais)}</b>
+      <div><button class="pac-pick" data-pac-escolher>Trocar</button> · <button class="pac-pick" data-act="desligar">Nenhum</button></div></div>`;
+}
+
+function viewHome(){
+  return `<section class="hero"><h1>Questionários Funcionais</h1>
+      <p>Aplique no consultório ou envie o link para o paciente responder. O escore é calculado na hora e vai para a ficha.</p></section>
+    ${cartaoPaciente()}
+    ${state.paciente.pid ? `<div id="hist"><h2 class="section-title">Histórico</h2><div class="fpp-spin"></div></div>` : ""}
+    <div class="actions"><button class="btn ghost" data-go="guia">📖 Guia: qual questionário usar?</button></div>
+    ${MQ.REGIOES.map((r) => `<h2 class="section-title">${r.icon} ${esc(r.label)}</h2>
+      <div class="modules">${r.qs.map((id) => { const q = Q[id]; return `<button class="module" data-go="q/${id}">
+        <span class="ic">${q.icon}</span><h2>${esc(q.name)}</h2>
+        <p>${MQ.perguntas(id).length} perguntas · ${esc(q.score_info)}</p><span class="chev">›</span></button>`; }).join("")}</div>`).join("")}`;
+}
+
+function viewQuestionario(id){
+  const q = Q[id];
+  return `<div class="view-head"><h1>${q.icon} ${esc(q.name)}</h1><p>${esc(q.description)}</p></div>
+    <div class="report-meta"><span>${esc(q.region)}</span><span>${MQ.perguntas(id).length} perguntas</span><span>${q.sections.length} ${q.sections.length > 1 ? "seções" : "seção"}</span></div>
+    <div class="howto"><b>ℹ️ Interpretação</b><p>${esc(q.score_info)}</p></div>
+    ${cartaoPaciente()}
+    <div class="actions">
+      <button class="btn" data-act="aplicar" data-q="${id}">📋 Aplicar agora</button>
+      <button class="btn ghost" data-act="link" data-q="${id}">🔗 Enviar link ao paciente</button>
+    </div>
+    <div id="linkbox"></div>`;
+}
+
+function viewAplicar(){
+  const run = state.run;
+  if (!run || !Q[run.qid]) return viewHome();
+  return runnerHtml(run, { profissional: true });
+}
+
+function runnerHtml(run, { profissional }){
+  const q = Q[run.qid], sec = q.sections[run.sec], total = MQ.perguntas(run.qid).length;
+  const feitas = Object.keys(run.resp).length, secOk = sec.questions.every((p) => run.resp[p.id] != null);
+  const ultima = run.sec === q.sections.length - 1;
+  let n = q.sections.slice(0, run.sec).reduce((a, s) => a + s.questions.length, 0);
+  return `<div class="run-head">
+      <div class="run-t">${q.icon} ${esc(q.name)}${profissional && state.paciente.pid ? ` <span class="muted">· ${esc(state.paciente.nome || state.paciente.iniciais)}</span>` : ""}</div>
+      <div class="prog" aria-hidden="true"><i style="width:${Math.round(feitas / total * 100)}%"></i></div>
+      <div class="hint">${q.sections.length > 1 ? `Seção ${run.sec + 1} de ${q.sections.length} · ` : ""}${feitas} de ${total} respondidas</div>
+    </div>
+    ${q.sections.length > 1 || sec.title !== "Questões" ? `<h2 class="section-title">${esc(sec.title)}</h2>` : ""}
+    ${sec.questions.map((p) => { n++; return `<fieldset class="perg" id="p-${p.id}"><legend><span class="pn">${n}</span>${esc(p.text)}</legend>
+      <div class="opts">${p.options.map((o, i) => `<button type="button" class="opt${run.resp[p.id] === i ? " on" : ""}" aria-pressed="${run.resp[p.id] === i}" data-resp="${p.id}" data-i="${i}">${esc(o)}</button>`).join("")}</div></fieldset>`; }).join("")}
+    <div class="actions run-nav">
+      <button class="btn ghost" data-act="sec-ant">← ${run.sec === 0 ? (profissional ? "Sair" : "Voltar") : "Anterior"}</button>
+      <button class="btn" data-act="sec-prox" ${secOk ? "" : "disabled"}>${ultima ? (profissional ? "Ver resultado ✓" : "Enviar respostas ✓") : "Próxima →"}</button>
+    </div>
+    ${secOk ? "" : `<p class="hint center">Responda todas as perguntas desta seção para continuar.</p>`}`;
+}
+
+function viewResultado(){
+  const u = state.ultimo;
+  if (!u || !Q[u.qid]) return viewHome();
+  const q = Q[u.qid];
+  const respostas = MQ.perguntas(u.qid).map((p, i) => `<tr><td>${i + 1}. ${esc(p.text)}</td><td>${esc(p.options[u.resp[p.id]] ?? "—")}</td><td>${p.scores[u.resp[p.id]] ?? "—"}</td></tr>`).join("");
+  return `${perfil ? FPPerfil.headerHtml(perfil) : ""}
+    <div class="view-head"><h1>${esc(q.name)}</h1></div>
+    <div class="report-meta"><span>${esc(u.nome ? "Paciente: " + u.nome : "Sem paciente")}</span><span>${esc(u.data)}</span><span>Aplicado no consultório</span></div>
+    <div class="test">${resultadoHtml(u.qid, u.result)}</div>
+    <div class="howto"><b>ℹ️ Interpretação</b><p>${esc(q.score_info)}</p></div>
+    ${u.salvo ? `<p class="ligado"><span class="salvo">✓ Salvo na ficha do paciente.</span></p>`
+      : `<div class="ligado no-print">${state.paciente.pid ? `Salvar em <b>${esc(state.paciente.nome || state.paciente.iniciais)}</b>?` : "Escolha o paciente para salvar este resultado na ficha."}</div>`}
+    <div class="actions no-print">
+      ${u.salvo ? "" : `<button class="btn" data-act="salvar">${state.paciente.pid ? "💾 Salvar na ficha" : "👤 Escolher paciente e salvar"}</button>`}
+      <button class="btn ghost" data-act="imprimir">🖨 Imprimir / PDF</button>
+      <button class="btn ghost" data-go="">Outro questionário</button>
+    </div>
+    <details class="howto respostas" open><summary>Respostas</summary>
+      <table class="tbl"><thead><tr><th>Pergunta</th><th>Resposta</th><th>Pts</th></tr></thead><tbody>${respostas}</tbody></table></details>
+    <p class="disclaimer">O questionário não substitui a avaliação clínica. Interprete o escore junto com o exame físico e o contexto do paciente.</p>
+    ${perfil ? FPPerfil.footerHtml(perfil) : ""}`;
+}
+
+function viewGuia(){
+  return `<div class="view-head"><h1>📖 Guia de questionários</h1><p>Orientações para escolher o questionário mais adequado para cada caso. Toque em um questionário para ver os detalhes.</p></div>
+    ${MQ.GUIA.map((r) => `<h2 class="section-title">${r.icon} ${esc(r.region)}</h2>
+      ${r.qs.map((g) => { const id = Object.keys(Q).find((k) => Q[k].name === g.name);
+        return `<details class="howto"><summary>${esc(g.name)}</summary>
+          <p><b>✅ Indicado para:</b> ${esc(g.indicacao)}</p>
+          <p><b>🔍 Diferencial:</b> ${esc(g.diferencial)}</p>
+          <p><b>💡 Destaque:</b> ${esc(g.destaque)}</p>
+          ${id ? `<div class="actions"><button class="btn ghost" data-go="q/${id}">Abrir ${esc(Q[id].name.split(" — ")[0])} →</button></div>` : ""}</details>`; }).join("")}`).join("")}`;
+}
+
+/* ---------- histórico e evolução ---------- */
+let histToken = 0;
+async function carregarHistorico(){
+  const el = $("#hist"); if (!el) return;
+  const pid = state.paciente.pid, token = ++histToken;
+  try {
+    const nuvem = await nuvemPronta();
+    const [pac, avals] = await Promise.all([nuvem.paciente(pid), nuvem.avaliacoes(pid).catch(() => [])]);
+    if (token !== histToken || !$("#hist")) return;
+    if (!pac){ el.innerHTML = `<h2 class="section-title">Histórico</h2><p class="empty">Paciente não encontrado.</p>`; return; }
+    el.innerHTML = `<h2 class="section-title">Histórico</h2>${historicoHtml(pac.evals || [], avals)}`;
+  } catch (e) {
+    console.warn(e);
+    if (token === histToken && $("#hist")) el.innerHTML = `<h2 class="section-title">Histórico</h2><p class="empty">Não foi possível carregar o histórico. Verifique a internet.</p>`;
+  }
+}
+const dataDe = (ev) => {
+  if (ev.at) return new Date(ev.at);
+  const m = String(ev.date || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
+};
+function historicoHtml(evals, avals){
+  if (!evals.length) return `<p class="empty">Nenhum questionário ainda para este paciente.</p>`;
+  // Escores antigos gravados como "[object Object]": recupera pela avaliação completa (mesmo questionário e data).
+  const itens = evals.map((ev) => {
+    let score = ev.score, v = typeof ev.v === "number" ? ev.v : MQ.valorDoTexto(ev.score);
+    if (/object/i.test(String(score || ""))){
+      const a = avals.find((x) => x.questionnaire === ev.q && x.date === ev.date && x.result);
+      if (a){ score = MQ.resumo(ev.q, a.result); v = MQ.principal(ev.q, a.result); }
+      else score = "escore não registrado (versão antiga do MQ)";
+    }
+    return { q: ev.q, data: dataDe(ev), dataTxt: ev.date, score, v };
+  });
+  const porQ = {};
+  itens.forEach((i) => (porQ[i.q] = porQ[i.q] || []).push(i));
+  return Object.entries(porQ).map(([qid, lista]) => {
+    lista.sort((a, b) => (a.data?.getTime() || 0) - (b.data?.getTime() || 0));
+    const q = Q[qid], nome = q ? q.name.split(" — ")[0] : qid, mm = MQ.maiorMelhor(qid);
+    const nums = lista.filter((i) => i.v != null);
+    const max = Math.max(1, ...nums.map((i) => i.v));
+    const linhas = lista.slice().reverse().map((i, k, arr) => {
+      const ant = arr[k + 1];
+      let seta = "";
+      if (ant && i.v != null && ant.v != null && i.v !== ant.v){
+        const melhorou = mm ? i.v > ant.v : i.v < ant.v;
+        seta = `<span class="${melhorou ? "up" : "down"}">${i.v > ant.v ? "▲" : "▼"} ${fmtN(Math.abs(i.v - ant.v))}</span>`;
       }
+      return `<tr><td>${esc(i.dataTxt || "")}</td><td>${esc(i.score || "")}</td><td>${seta}</td></tr>`;
+    }).join("");
+    const barras = nums.length > 1 ? `<div class="spark" aria-hidden="true">${nums.slice(-8).map((i) => `<i style="height:${Math.max(6, Math.round(i.v / max * 100))}%" title="${esc(i.dataTxt)}: ${fmtN(i.v)}"></i>`).join("")}</div>` : "";
+    return `<div class="test hist"><div class="res-row"><h3>${q ? q.icon : "📝"} ${esc(nome)}</h3>
+        <button class="btn ghost sm" data-go="q/${esc(qid)}">Aplicar de novo</button></div>
+      ${barras}${nums.length > 1 ? `<p class="hint">${mm ? "Quanto maior, melhor." : "Quanto menor, melhor."} Seta verde = melhorou.</p>` : ""}
+      <table class="tbl"><thead><tr><th>Data</th><th>Resultado</th><th>Mudança</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  }).join("");
+}
 
-      document.getElementById('root').innerHTML = `
-        <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;">
-          <div style="text-align:center;color:white;font-family:sans-serif;">
-            <div style="font-size:32px;margin-bottom:12px;">📋</div>
-            <div style="font-size:14px;color:rgba(255,255,255,0.6);">Carregando...</div>
-          </div>
-        </div>`;
+/* ---------- link para o paciente ---------- */
+function linkPaciente(qid){
+  const p = state.paciente;
+  return `${location.origin}/mq/app.html?q=${encodeURIComponent(qid)}&pid=${encodeURIComponent(p.pid)}&p=${encodeURIComponent(primeiroNome(p.nome) || "Paciente")}`;
+}
+function meuNome(){
+  const s = window.FPSessao && FPSessao.get();
+  return (s && (s.data.profile?.displayName || s.data.name)) || "";
+}
+function mensagemLink(qid){
+  const nome = primeiroNome(state.paciente.nome), prof = meuNome();
+  return `Olá${nome ? ", " + nome : ""}! 👋\n\nPor favor, responda o questionário ${Q[qid].name.split(" — ")[0]} pelo link abaixo. Leva poucos minutos:\n${linkPaciente(qid)}` + (prof ? `\n\n${prof}` : "");
+}
+async function mostrarLink(qid){
+  const box = $("#linkbox"); if (!box) return;
+  const link = linkPaciente(qid);
+  box.innerHTML = `<div class="test"><h3>🔗 Link para ${esc(primeiroNome(state.paciente.nome) || "o paciente")}</h3>
+      <p class="desc">O paciente responde sem precisar de login. O resultado aparece no histórico e na ficha.</p>
+      <input class="linkfield" readonly value="${esc(link)}" aria-label="Link do questionário">
+      <div class="actions"><a class="btn wpp" id="lk-whats" href="https://wa.me/?text=${encodeURIComponent(mensagemLink(qid))}" target="_blank" rel="noopener">🟢 WhatsApp</a>
+        <button class="btn ghost" data-act="copiar" data-q="${qid}">Copiar link</button>
+        <a class="btn ghost" id="lk-email" hidden>E-mail</a></div></div>`;
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  try {
+    const nuvem = await nuvemPronta(), [c, m] = await Promise.all([nuvem.contato(state.paciente.pid), nuvem.util()]);
+    const w = $("#lk-whats"), em = $("#lk-email");
+    if (w) w.href = m.whatsUrl(c.phone, mensagemLink(qid));
+    if (em && c.email){ em.href = m.emailUrl(c.email, `Questionário ${Q[qid].name.split(" — ")[0]}`, mensagemLink(qid)); em.hidden = false; }
+  } catch (_) { /* sem contato: o WhatsApp abre para escolher */ }
+}
 
-      function carregarAppJs() {
-        document.getElementById('root').innerHTML = '';
-        const script = document.createElement('script');
-        script.type = 'module';
-        script.crossOrigin = true;
-        script.src = '/mq/app.js';
-        document.head.appendChild(script);
-      }
+/* =========================================================
+   NUVEM
+   ========================================================= */
+let _nuvem = null;
+function nuvemPronta(){
+  if (window.MQNuvem) return Promise.resolve(window.MQNuvem);
+  return _nuvem || (_nuvem = new Promise((res, rej) => {
+    window.addEventListener("mq-nuvem", () => res(window.MQNuvem), { once: true });
+    setTimeout(() => { _nuvem = null; rej(new Error("tempo")); }, 20000);
+  }));
+}
+function ligarPaciente(p){
+  state.paciente = { pid: p.id, nome: p.name || "", iniciais: p.iniciais || "" };
+}
+async function salvarNaFicha(btn){
+  const u = state.ultimo;
+  if (!state.paciente.pid){ escolherPaciente(() => salvarNaFicha()); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "Salvando…"; }
+  try {
+    const nuvem = await nuvemPronta();
+    await nuvem.salvar({ paciente: { id: state.paciente.pid, name: state.paciente.nome }, qid: u.qid, result: u.result });
+    u.salvo = true; u.nome = state.paciente.nome; save(); render(); toast("Salvo na ficha do paciente.");
+  } catch (e) {
+    console.error(e);
+    if (btn) { btn.disabled = false; btn.textContent = "💾 Salvar na ficha"; }
+    alert("Não foi possível salvar. Verifique a internet e tente de novo.");
+  }
+}
+function escolherPaciente(depois){
+  if (!window.FPPacientes){ alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => { ligarPaciente(p); save(); render(); toast(`Paciente: ${primeiroNome(p.name)}`); if (depois) depois(); } });
+}
 
-      // Link enviado pro paciente (?q=...) — não exige login nenhum,
-      // nem do Fisio+ nem do FisioQ. Vai direto pro questionário.
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('q')) {
-        carregarAppJs();
-      } else {
+/* =========================================================
+   ROTEAMENTO E EVENTOS — PROFISSIONAL
+   ========================================================= */
+function render(){
+  if (MODO_LINK) return renderLink();
+  const route = location.hash.replace("#", "");
+  if (!authUI.user){ app.innerHTML = viewAuth(); $("#backBtn").hidden = true; window.scrollTo(0, 0); return; }
+  const [r, arg] = route.split("/");
+  app.innerHTML = r === "q" && Q[arg] ? viewQuestionario(arg) : r === "aplicar" ? viewAplicar()
+    : r === "resultado" ? viewResultado() : r === "guia" ? viewGuia() : viewHome();
+  $("#backBtn").hidden = !route;
+  if ($("#hist")) carregarHistorico();
+  window.scrollTo(0, 0);
+}
+function go(route){ if (location.hash.replace("#", "") === route) render(); else location.hash = route; }
+window.addEventListener("hashchange", render);
+$("#backBtn").addEventListener("click", () => go(""));
 
-      // Sessão salva pelo Fisio+ neste aparelho (fisioplus-perfil.js → FPSessao).
-      function sessaoLiberada(uid) {
-        try {
-          const s = JSON.parse(localStorage.getItem("fp_sessao_v1") || "null");
-          return !!s && s.uid === uid && !!s.data && (s.data.status === "approved" || s.data.role === "admin");
-        } catch (_) { return false; }
-      }
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-pacientes]")) { window.FPPacientes ? FPPacientes.abrir({ modo: "gerenciar" }) : alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  if (e.target.closest("[data-pac-escolher]")) escolherPaciente();
+});
 
-      async function carregarMQ(user) {
-        window.__fisioplusUser = {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName || user.email,
-        };
-        // Já aprovado antes neste aparelho: abre na hora e confere em segundo plano.
-        if (sessaoLiberada(user.uid)) {
-            carregarAppJs();
-          getDoc(doc(db, "users", user.uid)).then((d) => {
-            if (!d.exists() || d.data().status !== "approved") {
-              try { localStorage.removeItem("fp_sessao_v1"); } catch (_) {}
-              location.reload();
-            }
-          }).catch(() => {});
-          return;
-        }
-        try {
-          const userDoc = await getDoc(doc(db, "users", user.uid));
-          if (!userDoc.exists() || userDoc.data().status !== "approved") {
-            mostrarErro("Usuário não aprovado no Fisio+", `uid: ${user.uid} | doc existe: ${userDoc.exists()} | status: ${userDoc.exists() ? userDoc.data().status : 'N/A'}`);
-            return;
-          }
-        } catch (e) {
-          mostrarErro("Erro ao checar aprovação no Fisio+", `${e.code || ''} ${e.message || e}`);
-          return;
-        }
+// Resposta: marca e (se a seção ficou completa) libera o botão, sem redesenhar a página toda.
+function responder(run, b){
+  run.resp[b.dataset.resp] = +b.dataset.i;
+  b.parentElement.querySelectorAll(".opt").forEach((o) => { const on = o === b; o.classList.toggle("on", on); o.setAttribute("aria-pressed", on); });
+  const sec = Q[run.qid].sections[run.sec];
+  const y = window.scrollY;
+  const holder = document.createElement("div"); holder.innerHTML = runnerHtml(run, { profissional: !MODO_LINK });
+  // atualiza só o cabeçalho e a navegação (mantém a rolagem)
+  app.querySelector(".run-head").replaceWith(holder.querySelector(".run-head"));
+  app.querySelector(".run-nav").replaceWith(holder.querySelector(".run-nav"));
+  const dica = app.querySelector(".run-nav + .hint"); const novaDica = holder.querySelector(".run-nav + .hint");
+  if (dica && !novaDica) dica.remove();
+  window.scrollTo(0, y);
+  // leva à próxima pergunta sem resposta
+  const prox = sec.questions.find((p) => run.resp[p.id] == null);
+  const alvo = prox && document.getElementById("p-" + prox.id);
+  if (alvo && alvo.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) alvo.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function navSecao(run, dir, aoFim, aoSair){
+  const q = Q[run.qid];
+  if (dir < 0){ if (run.sec === 0) return aoSair(); run.sec--; return true; }
+  if (!q.sections[run.sec].questions.every((p) => run.resp[p.id] != null)) return false;
+  if (run.sec === q.sections.length - 1) return aoFim();
+  run.sec++; return true;
+}
 
-        // Repassa a identidade do Fisio+ pro app.js usar — ele pula a
-        // checagem própria de login e usa a MESMA sessão (salva no aparelho)
-        // para falar com o banco do Fisio+.
-        carregarAppJs();
-      }
+app.addEventListener("click", async (e) => {
+  if (MODO_LINK) return;
+  const g = e.target.closest("[data-go]");
+  if (g){ go(g.dataset.go); return; }
+  const o = e.target.closest("[data-resp]");
+  if (o && state.run){ responder(state.run, o); save(); return; }
+  const a = e.target.closest("[data-act]");
+  if (!a) return;
+  const act = a.dataset.act, qid = a.dataset.q;
+  if (act === "aplicar"){
+    if (state.run && state.run.qid === qid && Object.keys(state.run.resp).length && confirm("Há uma aplicação deste questionário em andamento. Continuar de onde parou?")) { go("aplicar"); return; }
+    state.run = { qid, sec: 0, resp: {} }; save(); go("aplicar");
+  }
+  if (act === "link"){
+    if (!state.paciente.pid){ escolherPaciente(() => mostrarLink(qid)); return; }
+    mostrarLink(qid);
+  }
+  if (act === "copiar"){
+    try { await navigator.clipboard.writeText(linkPaciente(qid)); toast("Link copiado!"); }
+    catch (_) { const f = app.querySelector(".linkfield"); f.select(); toast("Selecione e copie o link."); }
+  }
+  if (act === "sec-ant" || act === "sec-prox"){
+    const run = state.run;
+    const r = navSecao(run, act === "sec-ant" ? -1 : 1, () => {
+      state.ultimo = { qid: run.qid, resp: run.resp, result: calcular(run.qid, run.resp), data: new Date().toLocaleDateString("pt-BR"), nome: state.paciente.nome, salvo: false };
+      state.run = null; save(); go("resultado"); return false;
+    }, () => {
+      if (Object.keys(run.resp).length && !confirm("Sair do questionário? As respostas ficam guardadas neste aparelho se você voltar a aplicar o mesmo questionário.")) return false;
+      save(); go(`q/${run.qid}`); return false;
+    });
+    if (r){ save(); render(); }
+  }
+  if (act === "salvar") salvarNaFicha(a);
+  if (act === "imprimir") window.print();
+  if (act === "desligar"){ state.paciente = blank().paciente; save(); render(); }
+});
 
-      onAuthStateChanged(auth, (user) => {
-        if (user) {
-          carregarMQ(user);
-        } else {
-          mostrarErro("Nenhum usuário logado no Fisio+", "onAuthStateChanged retornou null");
-        }
-      });
+/* =========================================================
+   MODO PACIENTE (link)
+   ========================================================= */
+const link = MODO_LINK ? { qid: PARAMS.get("q"), pid: PARAMS.get("pid") || "", nome: primeiroNome(PARAMS.get("p") || "") || "", etapa: "intro", run: null, erro: false } : null;
+function renderLink(){
+  const q = Q[link.qid];
+  if (!q){ app.innerHTML = `<section class="auth"><h1>Questionário não encontrado</h1><p>Verifique o link recebido do seu fisioterapeuta.</p></section>`; return; }
+  if (link.etapa === "intro"){
+    app.innerHTML = `<section class="hero"><h1>${link.nome ? `Olá, ${esc(link.nome)}!` : "Olá!"}</h1>
+        <p>Seu fisioterapeuta pediu que você responda o questionário abaixo. Escolha a opção que melhor descreve como você está.</p></section>
+      <div class="test"><h3>${q.icon} ${esc(q.name)}</h3><p class="desc">${esc(q.description)}</p>
+        <p class="hint">${MQ.perguntas(link.qid).length} perguntas · leva poucos minutos</p></div>
+      <div class="actions"><button class="btn" data-l="comecar">Começar →</button></div>`;
+  } else if (link.etapa === "responder"){
+    app.innerHTML = runnerHtml(link.run, { profissional: false });
+  } else if (link.etapa === "enviando"){
+    app.innerHTML = `<section class="auth center"><div class="fpp-spin"></div><p>Enviando suas respostas…</p></section>`;
+  } else if (link.etapa === "erro"){
+    app.innerHTML = `<section class="auth center"><h1>Não foi possível enviar</h1><p>Verifique a internet e tente de novo. Suas respostas continuam aqui.</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-l="enviar">Tentar de novo</button></div></section>`;
+  } else {
+    app.innerHTML = `<section class="auth center"><div class="big-ok">✅</div><h1>Respostas enviadas!</h1>
+      <p>Obrigado${link.nome ? ", " + esc(link.nome) : ""}! Suas respostas foram registradas. Você já pode fechar esta página.</p>
+      <p class="hint">O seu fisioterapeuta já pode ver os resultados.</p></section>`;
+  }
+  window.scrollTo(0, 0);
+}
+let _linkMod = null;
+const linkPronto = () => window.MQLink ? Promise.resolve(window.MQLink) : (_linkMod || (_linkMod = new Promise((res, rej) => {
+  window.addEventListener("mq-link", () => res(window.MQLink), { once: true });
+  setTimeout(() => { _linkMod = null; rej(new Error("tempo")); }, 20000);
+})));
+async function enviarLink(){
+  link.etapa = "enviando"; renderLink();
+  try {
+    const api = await linkPronto();
+    await api.enviar({ pid: link.pid, nome: link.nome, qid: link.qid, result: calcular(link.qid, link.run.resp) });
+    link.etapa = "fim";
+  } catch (e) { console.error(e); link.etapa = "erro"; }
+  renderLink();
+}
+if (MODO_LINK) app.addEventListener("click", (e) => {
+  const l = e.target.closest("[data-l]");
+  if (l && l.dataset.l === "comecar"){ link.run = { qid: link.qid, sec: 0, resp: {} }; link.etapa = "responder"; renderLink(); return; }
+  if (l && l.dataset.l === "enviar"){ enviarLink(); return; }
+  const o = e.target.closest("[data-resp]");
+  if (o && link.run){ responder(link.run, o); return; }
+  const a = e.target.closest("[data-act]");
+  if (!a || !link.run) return;
+  const r = navSecao(link.run, a.dataset.act === "sec-ant" ? -1 : 1, () => { enviarLink(); return false; }, () => { link.etapa = "intro"; renderLink(); return false; });
+  if (r) renderLink();
+});
 
-      }
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+/* =========================================================
+   LOGIN — usa o login único do Fisio+ (não vale no link do paciente)
+   ========================================================= */
+const authUI = { ready: false, user: null, mode: "login" };
+let perfil = null;
+let authErro = false;
+if (!MODO_LINK) (function(){
+  const s = window.FPSessao ? FPSessao.get() : null;
+  if (s && FPSessao.liberado(s.data)){
+    authUI.user = { uid: s.uid }; authUI.ready = true;
+    perfil = window.FPPerfil ? FPPerfil.cached(s.uid) : null;
+  }
+})();
+
+function viewAuth(){
+  if (authErro && !authUI.ready) return `<section class="auth"><h1>Não foi possível carregar</h1><p>Verifique a internet e recarregue a página, ou volte ao Fisio+.</p><div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`;
+  if (!authUI.ready) return `<section class="auth"><p>Carregando…</p></section>`;
+  if (authUI.mode === "pendente") return `<section class="auth"><h1>Cadastro aguardando aprovação</h1>
+      <p>Seu cadastro no Fisio+ ainda não foi liberado. Assim que for aprovado, este módulo abre normalmente.</p>
+      <div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`;
+  return `<section class="auth"><h1>Entre no Fisio+</h1>
+      <p>Os Questionários Funcionais usam o mesmo login do Fisio+. Entre pelo Fisio+ e escolha este módulo no hub.</p>
+      <div class="actions"><a class="btn" href="/">Ir para o login do Fisio+</a></div></section>`;
+}
+
+window.addEventListener("fp-auth", (e) => {
+  if (MODO_LINK) return;
+  const { estado, uid } = e.detail || {};
+  if (estado === "ok"){
+    const jaAberto = authUI.user && authUI.user.uid === uid;
+    authUI.user = { uid }; authUI.ready = true;
+    if (!perfil && window.FPPerfil) perfil = FPPerfil.cached(uid);
+    if (!jaAberto) render();
+    return;
+  }
+  if (estado === "erro"){
+    if (authUI.user) return;
+    authErro = true; authUI.ready = false; render(); return;
+  }
+  authUI.user = null; authUI.mode = estado === "pendente" ? "pendente" : "login";
+  authUI.ready = true; render();
+});
+window.addEventListener("fp-perfil", (e) => {
+  perfil = e.detail.perfil;
+  if (location.hash.replace("#", "") === "resultado") render();
+});
+
+// Abre o MQ já com um paciente (vindo da ficha: ?pid=<id>).
+if (!MODO_LINK && PARAMS.get("pid")){
+  const pid = PARAMS.get("pid");
+  history.replaceState(null, "", location.pathname + location.hash);
+  if (pid !== state.paciente.pid){
+    state.paciente = { pid, nome: "", iniciais: "" }; save();
+    window.addEventListener("mq-nuvem", async () => {
+      try { const p = await MQNuvem.paciente(pid); if (p && state.paciente.pid === pid){ state.paciente.nome = p.name || ""; save(); render(); } } catch (_) {}
+    }, { once: true });
+  }
+}
+if (MODO_LINK){ document.getElementById("hdrBtns").hidden = true; document.querySelector(".fp-module-name").textContent = "Questionário"; }
+
+// Carrega o banco: o paciente só precisa do envio (leve); o profissional, do login.
+(function(){
+  const s = document.createElement("script");
+  s.type = "module";
+  s.src = MODO_LINK ? "/mq/mq-link.js" : "/mq/mq-nuvem.js";
+  s.onerror = () => { if (!MODO_LINK) window.dispatchEvent(new CustomEvent("fp-auth", { detail: { estado: "erro" } })); };
+  document.body.appendChild(s);
+})();
+render();
+</script>
+</body>
 </html>

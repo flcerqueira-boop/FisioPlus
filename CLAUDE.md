@@ -154,34 +154,38 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      { lsi, kgf, pc }` do lado acometido ou do mais fraco); Evolução, linha do
      tempo (💪), abrir por `?aval=`. Local: `fp_dina_v1`.
    - Testes: `dina.mjs` (cálculos, 22) e `rt/dinanuvem.mjs` (nuvem, 10).
-5. ⏳ **MQ (questionários):** conseguir o código-fonte original ou reconstruir.
-   - **Banco do MQ (17/12/2026):** o `mq/app.js` original gravava em OUTRO
-     projeto Firebase, `fisioq-b2c0a` (login anônimo). O branch
-     `claude/mq-banco-unico` liga o MQ ao `fisioplus-cd92b`:
-     - `mq/app.js` (bundle, Firebase 12.13 embutido) usa `window.__MQ_FB`
-       (definido no `mq/app.html`) e NÃO faz mais login anônimo: lê a sessão
-       do Fisio+ salva no aparelho (mesma apiKey e app "[DEFAULT]");
-     - o MQ esconde os pacientes arquivados;
-     - `fp-migrar-mq.js`: cópia única por aparelho (flag
-       `fp_mq_migrado_<uid>`) dos pacientes e avaliações do profissional, do
-       banco antigo para o novo, com o MESMO id. Roda no hub, nos módulos, em
-       Pacientes e no MQ. O banco antigo fica intacto;
-     - um link `?q=…&pid=<id>` de paciente que ainda não existe no banco novo
-       abre no banco antigo (e é copiado depois).
-   - ✅ **Concluído em 17/12/2026:** o admin trouxe tudo pelo painel (o banco
-     antigo tinha 49 pacientes e 37 questionários; todos estão no Fisio+),
-     `config/mq.migradoTudo = true`, e o dono **fechou o banco antigo**
-     (`allow read, write: if false`). O app não acessa mais o `fisioq-b2c0a`.
-   - **Limpeza (17/12/2026, branch `claude/limpeza`):** removidos o
-     `fp-migrar-mq.js`, a cópia por aparelho, o desvio de links antigos para o
-     banco antigo e o cartão do painel. O app não tem mais nenhuma referência
-     ao `fisioq-b2c0a`. A permissão `migradoDoMQ` do admin saiu das regras
-     junto com a dinamometria.
-   - Teste: `mq.mjs` (precisa do Chromium com as flags de Local Network
-     Access desligadas).
-   - O `mq/app.js` é um bundle React minificado. O repositório `FisioQ` tem a
-     mesma versão minificada, não o código original.
-   - Hoje o MQ ainda mostra os pacientes arquivados.
+5. ⏳ **MQ reconstruído dentro do Fisio+** (18/12/2026, branch `claude/mq-novo`;
+   não precisa de regra nova). O bundle React minificado (`mq/app.js`, sem
+   código-fonte) foi **apagado** e trocado por:
+   - `mq/questionarios.js` (`window.MQ`): os 13 questionários (IKDC, Lysholm,
+     WOMAC, FAAM, DASH, STarT Back, FFI-R, FHSQ, Oswestry, PCS, TSK-11, CSI,
+     FIQR), regiões e guia **copiados sem mudança** do bundle (mesmas
+     perguntas, pontos e fórmulas → escores idênticos aos já salvos);
+     `resumo()` (texto da ficha), `principal()` (número da evolução),
+     `valorDoTexto()` (registros antigos), `maiorMelhor()`.
+   - `mq/app.html`: módulo no padrão dos outros (login único, tema, Pacientes).
+     Profissional: escolhe o paciente (também por `?pid=`, vindo da ficha),
+     aplica no consultório (seção por seção; andamento salvo em `fp_mq_v1`),
+     resultado + interpretação + respostas + imprimir, "Salvar na ficha",
+     link para o paciente (WhatsApp/e-mail do cadastro, só o 1º nome no link),
+     histórico com evolução (barras + seta ▲▼ pela direção "melhor"), guia.
+     Paciente: `?q=<id>&pid=<id>&p=<nome>` sem login (links antigos com
+     `token=` continuam valendo); carrega só `mq/mq-link.js` (App+Firestore).
+   - `mq/mq-nuvem.js` (`window.MQNuvem`): salvar, paciente, avaliacoes, contato.
+   - Formato mantido: `evaluations` {profId, patientId, patientName,
+     questionnaire, result, scoreStr, date, createdAt} (pelo link: `via:"link"`,
+     sem profId) e `patients.evals` [{date, q, score, **v**, **at**}] (v e at
+     são novos).
+   - **Corrigido:** o MQ antigo gravava "[object Object] pts" no Oswestry,
+     PCS, TSK e CSI. O histórico recupera o escore pela avaliação completa
+     (mesmo questionário e data) quando foi feita no consultório; pelo link
+     não dá (o profissional não lê avaliações sem profId) → "escore não
+     registrado". A linha do tempo mostra o nome do questionário (`NOME_Q`).
+   - Teste: `rt/mqnovo.mjs` (28). O antigo `mq.mjs` foi apagado.
+   - **Pontos clínicos a revisar com o dono (não mudados):** fórmulas
+     simplificadas herdadas do MQ antigo, p.ex. IKDC (soma/40, não o
+     formulário oficial de 18 itens), FIQR (opções de sintomas valem 0–8, não
+     0–10), WOMAC listado também no joelho.
 6. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 
@@ -259,7 +263,7 @@ Arquivos principais:
 | `testes/app.html` | Testes Funcionais (hop tests e Y-Balance) |
 | `marchalab/app.html` | Marcha Lab |
 | `dinamometria/app.html` | Dinamometria (manual, tração, preensão) |
-| `mq/app.html` + `mq/app.js` | MQ (questionários). Bundle minificado; o portão de login fica no `app.html` |
+| `mq/app.html`, `mq/questionarios.js`, `mq/mq-nuvem.js`, `mq/mq-link.js` | MQ (questionários), reconstruído em 18/12/2026 |
 | `painel.html` | Painel admin (analytics dos cards do hub) |
 | `service-worker.js` | Cache do app (`CACHE_VERSION`, **aumente a cada publicação que mude arquivos do app**); SDK do Firebase e fontes em cache permanente (`fisioplus-cdn-v1`) |
 
@@ -267,7 +271,7 @@ Formato do paciente (compatível com o MQ):
 
 ```
 patients/{id}: { name, age (número), gender "F"|"M", condition, profId,
-                 evals: [{date "dd/mm/aaaa", q, score}], createdAt (ISO),
+                 evals: [{date "dd/mm/aaaa", q, score, v?, at?}], createdAt (ISO),
                  archived, updatedAt }
 ```
 
