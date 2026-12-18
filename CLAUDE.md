@@ -182,10 +182,18 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      não dá (o profissional não lê avaliações sem profId) → "escore não
      registrado". A linha do tempo mostra o nome do questionário (`NOME_Q`).
    - Teste: `rt/mqnovo.mjs` (28). O antigo `mq.mjs` foi apagado.
-   - **Pontos clínicos a revisar com o dono (não mudados):** fórmulas
-     simplificadas herdadas do MQ antigo, p.ex. IKDC (soma/40, não o
-     formulário oficial de 18 itens), FIQR (opções de sintomas valem 0–8, não
-     0–10), WOMAC listado também no joelho.
+   - **Fórmulas corrigidas (18/12/2026, pedido do dono, branch
+     `claude/mq-formulas`):** IKDC agora é o formulário oficial de 18 itens
+     (itens 2, 3 e 10 em escala 0–10; soma ÷ 87 × 100, 1 casa decimal; função
+     antes da lesão não entra) e FIQR o oficial de 21 itens 0–10 (função soma ÷ 3,
+     impacto soma, sintomas soma ÷ 2; <39 leve, 39–59 moderado, >59 severo).
+     `versao: 2` no questionário; `ver` gravado em `evals` e `evaluations`.
+     Registros sem `ver` aparecem separados como "(versão antiga)" no
+     histórico e na linha do tempo. Escala 0–10: `escala(min, max, inverter)`
+     em `questionarios.js` (botões 0…10). Textos em português são tradução da
+     estrutura oficial — o dono deve conferir com as versões brasileiras
+     validadas.
+   - Ainda a decidir: WOMAC listado em Joelho e Quadril.
 6. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 

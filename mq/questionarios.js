@@ -7,76 +7,53 @@
 //  Usado pelo profissional (mq/app.html) e pelo paciente (link ?q=…).
 // ════════════════════════════════════════════════════════════════════════
 (function () {
+// Escala numérica 0–10 (botões 0…10). "inverter": o 0 vale 10 pontos.
+function escala(min, max, inverter) {
+  const options = Array.from({ length: 11 }, (_, i) => String(i));
+  return { options, scores: options.map((_, i) => inverter ? 10 - i : i), escala: { min, max } };
+}
+// Níveis de atividade do IKDC (itens 1, 5, 7 e 8).
+const NIVEL = [`Atividades muito extenuantes, como saltar ou girar (basquete, futebol)`, `Atividades extenuantes, como trabalho físico pesado, esqui ou tênis`,
+  `Atividades moderadas, como trabalho físico moderado, corrida ou trote`, `Atividades leves, como caminhar, trabalho doméstico ou jardinagem`,
+  `Incapaz de realizar qualquer uma das atividades acima por causa do joelho`];
+
 const QUESTIONARIOS = {
     ikdc: {
         id: `ikdc`,
+        versao: 2,
         name: `IKDC Subjetivo`,
         region: `Joelho`,
         color: `#3B82F6`,
         icon: `🦵`,
-        description: `International Knee Documentation Committee — sintomas, função e atividade esportiva.`,
-        score_info: `0–100 pts. Quanto maior, melhor a função.`,
+        description: `International Knee Documentation Committee — formulário subjetivo do joelho (18 itens): sintomas, atividade esportiva e função.`,
+        score_info: `0–100 pts. Quanto maior, melhor a função. Fórmula oficial: soma dos 18 itens ÷ 87 × 100 (a função antes da lesão não entra no escore).`,
         sections: [{
             title: `Sintomas`,
-            questions: [{
-                id: `q1`,
-                text: `Maior nível de atividade sem dor significativa no joelho?`,
-                options: [`Atividades muito pesadas (saltar, girar)`, `Atividades pesadas (trabalho físico, esqui, tênis)`, `Atividades moderadas (corrida)`, `Atividades leves (caminhada)`, `Incapaz de qualquer atividade`],
-                scores: [4, 3, 2, 1, 0]
-            }, {
-                id: `q2`,
-                text: `Com que frequência sente dor no joelho?`,
-                options: [`Nunca`, `Raramente`, `Às vezes`, `Frequentemente`, `Constantemente`],
-                scores: [4, 3, 2, 1, 0]
-            }, {
-                id: `q3`,
-                text: `Intensidade da dor (se houver)?`,
-                options: [`Sem dor`, `Dor muito leve`, `Dor leve`, `Dor moderada`, `Dor intensa`],
-                scores: [10, 8, 6, 3, 0]
-            }, {
-                id: `q4`,
-                text: `Com que frequência o joelho fica rígido ou inchado?`,
-                options: [`Nunca`, `Raramente`, `Às vezes`, `Frequentemente`, `Constantemente`],
-                scores: [4, 3, 2, 1, 0]
-            }, {
-                id: `q5`,
-                text: `Maior nível de atividade sem inchaço significativo?`,
-                options: [`Atividades muito pesadas`, `Atividades pesadas`, `Atividades moderadas`, `Atividades leves`, `Incapaz de qualquer atividade`],
-                scores: [4, 3, 2, 1, 0]
-            }, {
-                id: `q6`,
-                text: `O joelho travou ou emperrou no último mês?`,
-                options: [`Não`, `Sim`],
-                scores: [1, 0]
-            }]
+            questions: [
+                { id: `q1`, text: `Qual o nível de atividade mais alto que você consegue realizar sem dor significativa no joelho?`, options: NIVEL, scores: [4, 3, 2, 1, 0] },
+                { id: `q2`, text: `Nas últimas 4 semanas, ou desde a lesão, com que frequência você sentiu dor?`, ...escala(`Nunca`, `Constantemente`, true) },
+                { id: `q3`, text: `Se você sente dor, qual a intensidade?`, ...escala(`Sem dor`, `Pior dor imaginável`, true) },
+                { id: `q4`, text: `Nas últimas 4 semanas, ou desde a lesão, quanto o seu joelho ficou rígido ou inchado?`, options: [`Nada`, `Pouco`, `Moderadamente`, `Muito`, `Extremamente`], scores: [4, 3, 2, 1, 0] },
+                { id: `q5`, text: `Qual o nível de atividade mais alto que você consegue realizar sem inchaço significativo no joelho?`, options: NIVEL, scores: [4, 3, 2, 1, 0] },
+                { id: `q6`, text: `Nas últimas 4 semanas, ou desde a lesão, o seu joelho travou ou ficou preso?`, options: [`Não`, `Sim`], scores: [1, 0] },
+                { id: `q7`, text: `Qual o nível de atividade mais alto que você consegue realizar sem que o joelho falseie (ceda)?`, options: NIVEL, scores: [4, 3, 2, 1, 0] }
+            ]
         }, {
-            title: `Atividades`,
-            questions: [{
-                id: `q7`,
-                text: `Maior nível de atividade que consegue realizar regularmente?`,
-                options: [`Atividades muito pesadas`, `Atividades pesadas`, `Atividades moderadas`, `Atividades leves`, `Incapaz de qualquer atividade`],
-                scores: [4, 3, 2, 1, 0]
-            }, {
-                id: `q8`,
-                text: `Como avalia a função atual do seu joelho?`,
-                options: [`Normal`, `Quase normal`, `Anormal`, `Muito anormal`],
-                scores: [4, 3, 2, 1]
-            }]
+            title: `Atividades esportivas`,
+            questions: [
+                { id: `q8`, text: `Qual o nível de atividade mais alto que você consegue realizar regularmente?`, options: NIVEL, scores: [4, 3, 2, 1, 0] },
+                ...[[`q9a`, `Subir escadas`], [`q9b`, `Descer escadas`], [`q9c`, `Ajoelhar-se (apoiar na frente do joelho)`], [`q9d`, `Agachar`],
+                    [`q9e`, `Sentar com o joelho dobrado`], [`q9f`, `Levantar de uma cadeira`], [`q9g`, `Correr em linha reta`],
+                    [`q9h`, `Saltar e aterrissar sobre a perna afetada`], [`q9i`, `Parar e começar a andar/correr rapidamente`]]
+                    .map(([id, t]) => ({ id, text: `Quanto o seu joelho afeta a sua capacidade de: ${t}?`, options: [`Nenhuma dificuldade`, `Dificuldade mínima`, `Dificuldade moderada`, `Extremamente difícil`, `Incapaz de fazer`], scores: [4, 3, 2, 1, 0] }))
+            ]
         }, {
             title: `Função`,
-            questions: [{
-                id: `q9`,
-                text: `Como era a função do joelho ANTES da lesão?`,
-                options: [`Normal`, `Quase normal`, `Anormal`, `Muito anormal`],
-                scores: [4, 3, 2, 1]
-            }, {
-                id: `q10`,
-                text: `Como avalia a função atual do joelho?`,
-                options: [`Normal`, `Quase normal`, `Anormal`, `Muito anormal`],
-                scores: [4, 3, 2, 1]
-            }]
+            questions: [
+                { id: `q10`, text: `Como você classificaria a função ATUAL do seu joelho? (0 = não consegue realizar nenhuma atividade diária habitual; 10 = função normal, excelente)`, ...escala(`Não consegue realizar atividades diárias`, `Função normal, excelente`, false) }
+            ]
         }],
-        calculate: e => Math.round(Object.values(e).reduce((e, t) => e + t, 0) / 40 * 100)
+        calculate: e => Math.round([`q1`, `q2`, `q3`, `q4`, `q5`, `q6`, `q7`, `q8`, `q9a`, `q9b`, `q9c`, `q9d`, `q9e`, `q9f`, `q9g`, `q9h`, `q9i`, `q10`].reduce((t, n) => t + (e[n] ?? 0), 0) / 87 * 100 * 10) / 10
     },
     lysholm: {
         id: `lysholm`,
@@ -1262,141 +1239,47 @@ const QUESTIONARIOS = {
     },
     fiqr: {
         id: `fiqr`,
+        versao: 2,
         name: `FIQR — Fibromyalgia Impact Questionnaire`,
         region: `Dor e Psicossocial`,
         color: `#C084FC`,
         icon: `🧠`,
-        description: `Fibromyalgia Impact Questionnaire Revised — avalia o impacto da fibromialgia na qualidade de vida.`,
-        score_info: `0–100 pts. Quanto maior, maior o impacto. >59 indica impacto severo.`,
+        description: `Fibromyalgia Impact Questionnaire Revised (Bennett 2009) — 21 itens de 0 a 10 sobre função, impacto global e sintomas nos últimos 7 dias.`,
+        score_info: `0–100 pts. Função (0–30) = soma ÷ 3; Impacto global (0–20) = soma; Sintomas (0–50) = soma ÷ 2. Quanto maior, maior o impacto. <39 leve, 39–59 moderado, >59 severo.`,
         sections: [{
             title: `Função (últimos 7 dias)`,
-            questions: [{
-                id: `f1`,
-                text: `Escovar ou pentear o cabelo`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f2`,
-                text: `Caminhar continuamente por 20 minutos`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f3`,
-                text: `Preparar uma refeição caseira`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f4`,
-                text: `Aspirar, esfregar o chão ou varrer`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f5`,
-                text: `Fazer compras no supermercado`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f6`,
-                text: `Cuidar de membros da família`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f7`,
-                text: `Caminhar várias quadras`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f8`,
-                text: `Visitar amigos ou parentes`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }, {
-                id: `f9`,
-                text: `Fazer tarefas profissionais no trabalho`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Incapaz`],
-                scores: [0, 2.2, 4.4, 6.6, 8.8]
-            }]
+            questions: [[`f1`, `Escovar ou pentear o cabelo`], [`f2`, `Caminhar continuamente por 20 minutos`], [`f3`, `Preparar uma refeição caseira`],
+                [`f4`, `Passar aspirador, esfregar ou varrer o chão`], [`f5`, `Levantar e carregar uma sacola cheia de compras`], [`f6`, `Subir um lance de escadas`],
+                [`f7`, `Trocar os lençóis da cama`], [`f8`, `Ficar sentado(a) em uma cadeira por 45 minutos`], [`f9`, `Fazer compras de supermercado`]]
+                .map(([id, t]) => ({ id, text: `Nos últimos 7 dias, qual a sua dificuldade para: ${t}?`, ...escala(`Sem dificuldade`, `Muito difícil`, false) }))
         }, {
-            title: `Impacto Global`,
-            questions: [{
-                id: `g1`,
-                text: `A fibromialgia impediu que você atingisse suas metas semanais`,
-                options: [`Nunca`, `Raramente`, `Às vezes`, `Frequentemente`, `Sempre`],
-                scores: [0, 2.5, 5, 7.5, 10]
-            }, {
-                id: `g2`,
-                text: `Você se sentiu completamente dominado pelos sintomas da fibromialgia`,
-                options: [`Nunca`, `Raramente`, `Às vezes`, `Frequentemente`, `Sempre`],
-                scores: [0, 2.5, 5, 7.5, 10]
-            }]
+            title: `Impacto global (últimos 7 dias)`,
+            questions: [
+                { id: `g1`, text: `A fibromialgia me impediu de cumprir as metas da semana`, ...escala(`Nunca`, `Sempre`, false) },
+                { id: `g2`, text: `Fiquei completamente dominado(a) pelos sintomas da fibromialgia`, ...escala(`Nunca`, `Sempre`, false) }
+            ]
         }, {
             title: `Sintomas (últimos 7 dias)`,
-            questions: [{
-                id: `s1`,
-                text: `Dor`,
-                options: [`Sem dor`, `Leve`, `Moderada`, `Intensa`, `Muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s2`,
-                text: `Energia`,
-                options: [`Muita energia`, `Energia razoável`, `Pouca energia`, `Energia muito baixa`, `Sem energia`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s3`,
-                text: `Rigidez`,
-                options: [`Sem rigidez`, `Rigidez leve`, `Rigidez moderada`, `Rigidez intensa`, `Rigidez muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s4`,
-                text: `Qualidade do sono`,
-                options: [`Ótimo sono`, `Bom sono`, `Sono razoável`, `Sono ruim`, `Sono muito ruim`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s5`,
-                text: `Depressão`,
-                options: [`Sem depressão`, `Depressão leve`, `Depressão moderada`, `Depressão intensa`, `Depressão muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s6`,
-                text: `Dificuldade de memória`,
-                options: [`Sem dificuldade`, `Dificuldade leve`, `Dificuldade moderada`, `Dificuldade intensa`, `Muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s7`,
-                text: `Ansiedade`,
-                options: [`Sem ansiedade`, `Ansiedade leve`, `Ansiedade moderada`, `Ansiedade intensa`, `Ansiedade muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s8`,
-                text: `Sensibilidade ao toque`,
-                options: [`Sem sensibilidade`, `Sensibilidade leve`, `Moderada`, `Intensa`, `Muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s9`,
-                text: `Problemas de equilíbrio`,
-                options: [`Sem problemas`, `Problemas leves`, `Moderados`, `Intensos`, `Muito intensos`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }, {
-                id: `s10`,
-                text: `Sensibilidade a barulhos, luzes, cheiros ou frio`,
-                options: [`Sem sensibilidade`, `Leve`, `Moderada`, `Intensa`, `Muito intensa`],
-                scores: [0, 2, 4, 6, 8, 10]
-            }]
+            questions: [[`s1`, `Dor`, `Sem dor`, `Dor insuportável`], [`s2`, `Energia`, `Muita energia`, `Sem energia`], [`s3`, `Rigidez`, `Sem rigidez`, `Rigidez intensa`],
+                [`s4`, `Qualidade do sono`, `Acordo descansado(a)`, `Acordo muito cansado(a)`], [`s5`, `Depressão`, `Não deprimido(a)`, `Muito deprimido(a)`],
+                [`s6`, `Problemas de memória`, `Boa memória`, `Memória muito ruim`], [`s7`, `Ansiedade`, `Não ansioso(a)`, `Muito ansioso(a)`],
+                [`s8`, `Sensibilidade ao toque`, `Sem sensibilidade`, `Muito sensível`], [`s9`, `Problemas de equilíbrio`, `Sem desequilíbrio`, `Desequilíbrio intenso`],
+                [`s10`, `Sensibilidade a barulho alto, luz forte, cheiros e frio`, `Sem sensibilidade`, `Sensibilidade extrema`]]
+                .map(([id, t, a, b]) => ({ id, text: `Nos últimos 7 dias, avalie: ${t}`, ...escala(a, b, false) }))
         }],
         calculate: e => {
             let t = [`f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`],
                 n = [`g1`, `g2`],
                 r = [`s1`, `s2`, `s3`, `s4`, `s5`, `s6`, `s7`, `s8`, `s9`, `s10`],
-                i = t.reduce((t, n) => t + (e[n] ?? 0), 0) / 9 * 10,
-                a = n.reduce((t, n) => t + (e[n] ?? 0), 0) / 2 * 10,
-                o = r.reduce((t, n) => t + (e[n] ?? 0), 0) / 10 * 10,
-                s = Math.round((i + a + o) / 3 * 10) / 10;
+                soma = (l) => l.reduce((a, k) => a + (e[k] ?? 0), 0),
+                i = soma(t) / 3, a = soma(n), o = soma(r) / 2,
+                s = Math.round((i + a + o) * 10) / 10;
             return {
                 total: s,
-                level: s > 59 ? `Severo` : s > 39 ? `Moderado` : `Leve`,
-                func: Math.round(i),
-                global: Math.round(a),
-                sintomas: Math.round(o)
+                level: s > 59 ? `Severo` : s >= 39 ? `Moderado` : `Leve`,
+                func: Math.round(i * 10) / 10,
+                global: a,
+                sintomas: Math.round(o * 10) / 10
             }
         }
     }
@@ -1547,7 +1430,7 @@ const GUIA = [{
 // TSK e CSI.
 function resumo(qid, r) {
   if (r == null) return "";
-  if (typeof r === "number") return `${r} pts`;
+  if (typeof r === "number") return `${String(r).replace(".", ",")} pts`;
   switch (qid) {
     case "faam": return `AVD ${r.avdPct}% / Esp ${r.sportPct}%`;
     case "startback": return `Risco ${r.risk} (${r.total}/9)`;
@@ -1586,6 +1469,8 @@ window.MQ = {
   resumo, principal, valorDoTexto, lysholmClasse,
   maiorMelhor: (qid) => !!MAIOR_MELHOR[qid],
   unidade: (qid) => UNIDADE[qid] || "pts",
+  // Versão da fórmula (2 = IKDC oficial de 18 itens e FIQR oficial, desde 18/12/2026).
+  versao: (qid) => (QUESTIONARIOS[qid] && QUESTIONARIOS[qid].versao) || 1,
   perguntas: (qid) => QUESTIONARIOS[qid].sections.flatMap((s) => s.questions)
 };
 })();

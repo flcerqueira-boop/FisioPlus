@@ -182,7 +182,7 @@ button,input,select,textarea{font:inherit; color:inherit}
 .btn:disabled{opacity:.45; cursor:not-allowed}
 .btn.sm{padding:7px 12px; font-size:.8rem}
 .btn.wpp{background:#25D366; color:#fff}
-.run-head{position:sticky; top:0; z-index:5; background:var(--fp-bg); padding:12px 0 8px; border-bottom:1px solid var(--fp-border)}
+.run-head{position:sticky; top:var(--hdr,0px); z-index:5; background:var(--fp-bg); padding:12px 0 8px; border-bottom:1px solid var(--fp-border)}
 .run-t{font-family:var(--fp-font-title); font-weight:700; font-size:1.05rem}
 .prog{height:6px; background:var(--fp-surface2); border-radius:4px; margin:8px 0 4px; overflow:hidden}
 .prog i{display:block; height:100%; background:var(--fp-accent); transition:width .2s}
@@ -194,6 +194,11 @@ button,input,select,textarea{font:inherit; color:inherit}
 .opt{text-align:left; background:var(--fp-surface2); border:1.5px solid var(--fp-border); border-radius:10px; padding:12px 14px; min-height:48px; cursor:pointer; line-height:1.35}
 .opt:hover{border-color:var(--fp-accent)}
 .opt.on{border-color:var(--fp-accent); background:rgba(249,115,22,.14); font-weight:600}
+.opts.escala{display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:4px}
+.opts.escala .opt{text-align:center; padding:10px 0; min-height:44px; font-weight:700; font-variant-numeric:tabular-nums}
+@media (max-width:480px){ .opts.escala{grid-template-columns:repeat(6,minmax(0,1fr))} }
+.escala-l{display:flex; justify-content:space-between; gap:12px; font-size:.75rem; color:var(--fp-text-muted); margin-top:6px}
+.escala-l span:last-child{text-align:right}
 .kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0}
 .kpis.one{grid-template-columns:1fr}
 .kpis.three{grid-template-columns:repeat(3,1fr)}
@@ -269,6 +274,7 @@ let state = (() => {
   if (MODO_LINK) return blank();
   try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) { return blank(); }
 })();
+if (state.run && state.run.ver !== MQ.versao(state.run.qid)) state.run = null; // fórmula mudou: recomeça
 const save = () => { if (!MODO_LINK) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
 const primeiroNome = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 
@@ -301,7 +307,7 @@ function resultadoHtml(qid, r){
     case "fhsq": return `<div class="kpis">${caixa("Dor", r.dor, "")}${caixa("Função", r.func, "")}${caixa("Calçado", r.calc, "")}${caixa("Saúde geral", r.sg, "")}</div><div class="kpis one">${caixa("Total", r.total, "Quanto maior, melhor")}</div>`;
     case "oswestry": return `<div class="kpis one">${caixa("Incapacidade", `${r.pct}%`, `${esc(r.level)} · ${r.total}/50 pts`)}</div>`;
     case "pcs": case "tsk": case "csi": return `<div class="kpis one">${caixa("Escore", `${r.total} <small>pts</small>`, esc(r.level))}</div>`;
-    case "fiqr": return `<div class="kpis one">${caixa("Impacto", `${fmtN(r.total)} <small>pts</small>`, esc(r.level))}</div><div class="kpis three">${caixa("Função", r.func, "")}${caixa("Impacto global", r.global, "")}${caixa("Sintomas", r.sintomas, "")}</div>`;
+    case "fiqr": return `<div class="kpis one">${caixa("Impacto", `${fmtN(r.total)} <small>pts</small>`, esc(r.level))}</div><div class="kpis three">${caixa("Função", fmtN(r.func), "de 30")}${caixa("Impacto global", fmtN(r.global), "de 20")}${caixa("Sintomas", fmtN(r.sintomas), "de 50")}</div>`;
   }
   return `<p class="empty">${esc(MQ.resumo(qid, r))}</p>`;
 }
@@ -360,7 +366,8 @@ function runnerHtml(run, { profissional }){
     </div>
     ${q.sections.length > 1 || sec.title !== "Questões" ? `<h2 class="section-title">${esc(sec.title)}</h2>` : ""}
     ${sec.questions.map((p) => { n++; return `<fieldset class="perg" id="p-${p.id}"><legend><span class="pn">${n}</span>${esc(p.text)}</legend>
-      <div class="opts">${p.options.map((o, i) => `<button type="button" class="opt${run.resp[p.id] === i ? " on" : ""}" aria-pressed="${run.resp[p.id] === i}" data-resp="${p.id}" data-i="${i}">${esc(o)}</button>`).join("")}</div></fieldset>`; }).join("")}
+      <div class="opts${p.escala ? " escala" : ""}">${p.options.map((o, i) => `<button type="button" class="opt${run.resp[p.id] === i ? " on" : ""}" aria-pressed="${run.resp[p.id] === i}" data-resp="${p.id}" data-i="${i}">${esc(o)}</button>`).join("")}</div>
+      ${p.escala ? `<div class="escala-l"><span>0 = ${esc(p.escala.min)}</span><span>10 = ${esc(p.escala.max)}</span></div>` : ""}</fieldset>`; }).join("")}
     <div class="actions run-nav">
       <button class="btn ghost" data-act="sec-ant">← ${run.sec === 0 ? (profissional ? "Sair" : "Voltar") : "Anterior"}</button>
       <button class="btn" data-act="sec-prox" ${secOk ? "" : "disabled"}>${ultima ? (profissional ? "Ver resultado ✓" : "Enviar respostas ✓") : "Próxima →"}</button>
@@ -433,11 +440,13 @@ function historicoHtml(evals, avals){
       if (a){ score = MQ.resumo(ev.q, a.result); v = MQ.principal(ev.q, a.result); }
       else score = "escore não registrado (versão antiga do MQ)";
     }
-    return { q: ev.q, data: dataDe(ev), dataTxt: ev.date, score, v };
+    const antiga = (ev.ver || 1) < MQ.versao(ev.q);
+    return { q: ev.q, grupo: antiga ? ev.q + "@antiga" : ev.q, antiga, data: dataDe(ev), dataTxt: ev.date, score, v };
   });
   const porQ = {};
-  itens.forEach((i) => (porQ[i.q] = porQ[i.q] || []).push(i));
-  return Object.entries(porQ).map(([qid, lista]) => {
+  itens.forEach((i) => (porQ[i.grupo] = porQ[i.grupo] || []).push(i));
+  return Object.entries(porQ).map(([grupo, lista]) => {
+    const qid = lista[0].q, antiga = lista[0].antiga;
     lista.sort((a, b) => (a.data?.getTime() || 0) - (b.data?.getTime() || 0));
     const q = Q[qid], nome = q ? q.name.split(" — ")[0] : qid, mm = MQ.maiorMelhor(qid);
     const nums = lista.filter((i) => i.v != null);
@@ -452,9 +461,9 @@ function historicoHtml(evals, avals){
       return `<tr><td>${esc(i.dataTxt || "")}</td><td>${esc(i.score || "")}</td><td>${seta}</td></tr>`;
     }).join("");
     const barras = nums.length > 1 ? `<div class="spark" aria-hidden="true">${nums.slice(-8).map((i) => `<i style="height:${Math.max(6, Math.round(i.v / max * 100))}%" title="${esc(i.dataTxt)}: ${fmtN(i.v)}"></i>`).join("")}</div>` : "";
-    return `<div class="test hist"><div class="res-row"><h3>${q ? q.icon : "📝"} ${esc(nome)}</h3>
+    return `<div class="test hist"><div class="res-row"><h3>${q ? q.icon : "📝"} ${esc(nome)}${antiga ? ` <span class="muted">(versão antiga)</span>` : ""}</h3>
         <button class="btn ghost sm" data-go="q/${esc(qid)}">Aplicar de novo</button></div>
-      ${barras}${nums.length > 1 ? `<p class="hint">${mm ? "Quanto maior, melhor." : "Quanto menor, melhor."} Seta verde = melhorou.</p>` : ""}
+      ${antiga ? `<p class="hint">Calculado com a fórmula antiga do MQ: não compare diretamente com os resultados novos.</p>` : ""}${barras}${nums.length > 1 ? `<p class="hint">${mm ? "Quanto maior, melhor." : "Quanto menor, melhor."} Seta verde = melhorou.</p>` : ""}
       <table class="tbl"><thead><tr><th>Data</th><th>Resultado</th><th>Mudança</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
   }).join("");
 }
@@ -583,7 +592,7 @@ app.addEventListener("click", async (e) => {
   const act = a.dataset.act, qid = a.dataset.q;
   if (act === "aplicar"){
     if (state.run && state.run.qid === qid && Object.keys(state.run.resp).length && confirm("Há uma aplicação deste questionário em andamento. Continuar de onde parou?")) { go("aplicar"); return; }
-    state.run = { qid, sec: 0, resp: {} }; save(); go("aplicar");
+    state.run = { qid, sec: 0, resp: {}, ver: MQ.versao(qid) }; save(); go("aplicar");
   }
   if (act === "link"){
     if (!state.paciente.pid){ escolherPaciente(() => mostrarLink(qid)); return; }
@@ -730,6 +739,8 @@ if (MODO_LINK){ document.getElementById("hdrBtns").hidden = true; document.query
   s.onerror = () => { if (!MODO_LINK) window.dispatchEvent(new CustomEvent("fp-auth", { detail: { estado: "erro" } })); };
   document.body.appendChild(s);
 })();
+// A barra de progresso fica logo abaixo do cabeçalho fixo.
+(function(){ const h = document.querySelector(".fp-header"); const f = () => document.documentElement.style.setProperty("--hdr", (getComputedStyle(h).position === "sticky" || getComputedStyle(h).position === "fixed" ? h.offsetHeight : 0) + "px"); f(); addEventListener("resize", f); })();
 render();
 </script>
 </body>

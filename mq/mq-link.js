@@ -24,14 +24,14 @@ window.MQLink = {
     const scoreStr = MQ.resumo(qid, result), agora = new Date().toISOString();
     const date = new Date().toLocaleDateString("pt-BR");
     await addDoc(collection(db, "evaluations"), {
-      patientId: pid || "", patientName: nome || "", questionnaire: qid, result, scoreStr,
+      patientId: pid || "", patientName: nome || "", questionnaire: qid, ver: MQ.versao(qid), result, scoreStr,
       via: "link", date, createdAt: agora
     });
     if (!pid) return;
     const ref = doc(db, "patients", pid);
     const snap = await getDoc(ref);
     if (!snap.exists()) return;
-    const item = { date, q: qid, score: scoreStr, v: MQ.principal(qid, result), at: agora };
+    const item = { date, q: qid, score: scoreStr, v: MQ.principal(qid, result), at: agora, ver: MQ.versao(qid) };
     await updateDoc(ref, { evals: [item, ...(snap.data().evals || [])] });
   }
 };

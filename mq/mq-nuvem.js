@@ -22,12 +22,12 @@ window.MQNuvem = {
     const scoreStr = MQ.resumo(qid, result), agora = new Date().toISOString(), date = hojeBr();
     await addDoc(collection(db, "evaluations"), {
       profId: uid, patientId: paciente.id, patientName: paciente.name || "",
-      questionnaire: qid, result, scoreStr, date, createdAt: agora
+      questionnaire: qid, ver: MQ.versao(qid), result, scoreStr, date, createdAt: agora
     });
     const ref = doc(db, "patients", paciente.id);
     const snap = await getDoc(ref);
     const evals = snap.exists() ? (snap.data().evals || []) : [];
-    const item = { date, q: qid, score: scoreStr, v: MQ.principal(qid, result), at: agora };
+    const item = { date, q: qid, score: scoreStr, v: MQ.principal(qid, result), at: agora, ver: MQ.versao(qid) };
     await updateDoc(ref, { evals: [item, ...evals] });
     return item;
   },

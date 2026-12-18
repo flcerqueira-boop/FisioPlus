@@ -155,7 +155,7 @@ async function renderLinhaDoTempo(p, el) {
     s: `${nEx(x)} exercício(s)${x.patientName && x.patientName !== p.name ? ` · enviado como “${esc(x.patientName)}”` : ""}`
   }));
   (p.evals || []).forEach((ev) => itens.push({
-    tipo: "mq", data: ev.at ? new Date(ev.at) : dataBr(ev.date), t: `📝 ${esc(NOME_Q[ev.q] || "Questionário " + (ev.q || ""))}`,
+    tipo: "mq", data: ev.at ? new Date(ev.at) : dataBr(ev.date), t: `📝 ${esc(NOME_Q[ev.q] || "Questionário " + (ev.q || ""))}${(ev.q === "ikdc" || ev.q === "fiqr") && !ev.ver ? " (versão antiga)" : ""}`,
     s: /object/i.test(String(ev.score || "")) ? "Abra no MQ para ver o escore" : esc(ev.score || "")
   }));
   avals.forEach((a) => itens.push({
