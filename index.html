@@ -474,6 +474,14 @@
         </div>
       </a>
 
+      <a class="hub-card" href="/documentos/app.html" onclick="return abrirDocumentos(event)" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="width:50px;height:50px;border-radius:14px;background:rgba(249,115,22,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg></div>
+        <div style="flex:1;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px;">Documentos</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Declaração de comparecimento e pedido de exame em PDF, prontos para imprimir ou enviar.</div>
+        </div>
+      </a>
+
       <!-- CBDF -->
       <a class="hub-card" href="https://cbdf.coffito.gov.br" target="_blank" onclick="trackCardClick('CBDF')" style="display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
         <div style="width:50px;height:50px;border-radius:14px;background:rgba(63,185,80,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3fb950" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
@@ -752,6 +760,10 @@
           <input type="text" id="pf-specialty" class="form-control" maxlength="80" placeholder="Ex.: Fisioterapia ortopédica e esportiva" oninput="renderProfilePreview()" />
         </div>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="pf-city">Cidade (para a data dos documentos)</label>
+        <input type="text" id="pf-city" class="form-control" maxlength="60" placeholder="Ex.: Aracaju" />
+      </div>
 
       <div class="section-label" style="margin:18px 0 10px;">Clínica (opcional)</div>
       <div class="form-group">
@@ -836,6 +848,7 @@
         <li><strong style="color:var(--text);">Marcha Lab</strong> — análise observacional da marcha, testes de caminhada, calculadoras e atlas das fases, com registro na ficha do paciente.</li>
         <li><strong style="color:var(--text);">Testes Funcionais</strong> — hop tests e Y-Balance com índice de simetria (LSI), relatório de retorno ao esporte e evolução entre avaliações.</li>
         <li><strong style="color:var(--text);">Dinamometria</strong> — força com dinamômetro manual, tração ou preensão: simetria (LSI), % do peso corporal e razões musculares.</li>
+        <li><strong style="color:var(--text);">Documentos</strong> — declaração de comparecimento e pedido de exame em PDF, com os dados do seu perfil.</li>
         <li><strong style="color:var(--text);">CBDF</strong> — acesso rápido à Classificação Brasileira de Diagnóstico Fisioterapêutico do COFFITO.</li>
         <li><strong style="color:var(--text);">OrtoFlix</strong> — acesso à plataforma de streaming com conteúdo em série sobre raciocínio clínico ortopédico.</li>
       </ul>

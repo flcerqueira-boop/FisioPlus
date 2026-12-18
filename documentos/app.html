@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentos | Fisio+ by OrtoFlix</title>
+<meta name="description" content="Declaração de comparecimento e pedido de exame em PDF para fisioterapeutas.">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Documentos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fisioplus.css">
+<script src="/fisioplus-perfil.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0; background:var(--fp-bg); color:var(--fp-text); font-family:var(--fp-font-body); font-size:16px; line-height:1.55; padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-family:var(--fp-font-title); line-height:1.15; margin:0}
+button,input,select,textarea{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--fp-accent); outline-offset:2px; border-radius:6px}
+.wrap{max-width:720px; margin:0 auto; padding:0 20px 60px}
+.brand{display:flex; flex-direction:column; gap:3px}
+.brand-row{display:flex; align-items:center; gap:6px}
+.brand-row img{width:24px; height:24px}
+.pac-pick{display:inline-block;margin-top:6px;background:none;border:0;padding:2px 0;color:var(--fp-accent);font-size:13px;cursor:pointer;font-weight:600}
+@media print{.pac-pick,[data-pacientes]{display:none!important}}
+.back{background:none; border:0; padding:8px 0; margin-top:10px; color:var(--fp-text-muted); cursor:pointer; font-weight:500}
+.back:hover{color:var(--fp-text)}
+[hidden]{display:none !important}
+
+/* Início */
+.hero{padding:26px 0 4px}
+.hero h1{font-size:clamp(2rem,7vw,2.8rem); font-weight:800; letter-spacing:-.02em; max-width:15ch}
+.hero p{color:var(--fp-text-muted); margin:12px 0 0; max-width:54ch}
+.modules{margin:24px 0; border-top:1px solid var(--fp-border)}
+.module{display:grid; grid-template-columns:auto 1fr auto; gap:4px 14px; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--fp-border); padding:18px 4px; cursor:pointer; align-items:center}
+.module .ic{grid-row:1/3; width:44px; height:44px; border-radius:12px; background:var(--fp-accent-soft); display:flex; align-items:center; justify-content:center; font-size:20px}
+.module h2{font-size:1.15rem; font-weight:700}
+.module p{grid-column:2; margin:0; color:var(--fp-text-muted); font-size:.92rem}
+.module .chev{grid-row:1/3; grid-column:3; font-size:1.6rem; color:var(--fp-text-muted)}
+.module:hover h2{color:var(--fp-accent)}
+.module .done{font-size:.75rem; font-weight:700; color:var(--fp-success); margin-left:6px; font-family:var(--fp-font-body)}
+
+/* Títulos e textos */
+.view-head{padding:6px 0 4px}
+.view-head h1{font-size:clamp(1.6rem,5.5vw,2.1rem); font-weight:800; letter-spacing:-.01em}
+.view-head p{color:var(--fp-text-muted); margin:8px 0 0; max-width:58ch}
+.section-title{font-size:1.02rem; font-weight:700; margin:26px 0 8px}
+.hint{font-size:.82rem; color:var(--fp-text-muted); margin:6px 0 0}
+
+/* Formulários */
+.fields{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 4px}
+.field{display:flex; flex-direction:column; gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:.82rem; font-weight:500; color:var(--fp-text-muted)}
+.field input,.field select{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:10px 12px; min-height:46px; width:100%; outline:none}
+.field input:focus,.field select:focus{border-color:var(--fp-accent)}
+
+/* Cartão de teste */
+.test{background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:var(--fp-radius-lg); padding:16px; margin:14px 0}
+.test h3{font-size:1.05rem; font-weight:700}
+.test .desc{color:var(--fp-text-muted); font-size:.88rem; margin:4px 0 12px}
+.trials{display:grid; grid-template-columns:minmax(92px,1.3fr) repeat(var(--n),minmax(0,1fr)) minmax(56px,.9fr); gap:6px; align-items:center}
+.trials .h{font-size:.72rem; font-weight:700; color:var(--fp-text-muted); text-transform:uppercase; letter-spacing:.04em; text-align:center}
+.trials .h:first-child{text-align:left}
+.trials .side{font-size:.86rem; font-weight:600; line-height:1.2}
+.trials .side small{display:block; font-weight:400; color:var(--fp-text-muted); font-size:.74rem}
+.trials input{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:8px; padding:9px 6px; min-height:44px; width:100%; text-align:center; outline:none; font-variant-numeric:tabular-nums}
+.trials input:focus{border-color:var(--fp-accent)}
+.trials .val{text-align:center; font-weight:700; font-variant-numeric:tabular-nums; font-size:.95rem}
+.trials .val small{display:block; font-weight:400; color:var(--fp-text-muted); font-size:.7rem}
+
+/* Resultado */
+.res{margin-top:14px; padding-top:12px; border-top:1px dashed var(--fp-border)}
+.res-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.res-big{font-family:var(--fp-font-title); font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums}
+.res-big small{font-family:var(--fp-font-body); font-size:.8rem; font-weight:500; color:var(--fp-text-muted); margin-right:6px}
+.pill{display:inline-block; font-size:.78rem; font-weight:700; padding:4px 10px; border-radius:999px}
+.pill.ok{background:var(--fp-success-soft); color:var(--fp-success)}
+.pill.warn{background:var(--fp-warning-soft); color:var(--fp-warning)}
+.pill.bad{background:var(--fp-danger-soft); color:var(--fp-danger)}
+.pill.na{background:var(--fp-surface2); color:var(--fp-text-muted)}
+.bar{position:relative; height:10px; background:var(--fp-surface2); border-radius:6px; margin:12px 0 22px}
+.bar i{position:absolute; left:0; top:0; bottom:0; border-radius:6px}
+.bar i.ok{background:var(--fp-success)} .bar i.warn{background:var(--fp-warning)} .bar i.bad{background:var(--fp-danger)}
+.bar .mark{position:absolute; top:-4px; width:2px; height:18px; background:var(--fp-text)}
+.bar .mark span{position:absolute; top:19px; left:50%; transform:translateX(-50%); font-size:.68rem; color:var(--fp-text-muted); white-space:nowrap}
+.bar .mark.lo span{left:auto; right:4px; transform:none}
+.bar .mark.hi span{left:4px; transform:none}
+.flags{margin:10px 0 0; padding:0; list-style:none}
+.flags li{font-size:.88rem; padding:6px 0 6px 22px; position:relative}
+.flags li::before{position:absolute; left:0; top:6px}
+.flags li.ok::before{content:"✓"; color:var(--fp-success); font-weight:700}
+.flags li.warn::before{content:"!"; color:var(--fp-warning); font-weight:800; left:5px}
+.flags li.bad::before{content:"✕"; color:var(--fp-danger); font-weight:700}
+
+/* Y-Balance: tabela de resumo */
+.tbl{width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 6px; border-bottom:1px solid var(--fp-border); text-align:center}
+.tbl th{font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--fp-text-muted); font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl td.flag-bad{color:var(--fp-danger); font-weight:700}
+.tbl td.flag-warn{color:var(--fp-warning); font-weight:700}
+
+/* Protocolo */
+.howto{background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:14px; padding:12px 16px; margin:16px 0}
+.howto summary{font-weight:700; cursor:pointer}
+.howto ol,.howto ul{margin:10px 0 0; padding-left:20px}
+.howto li{margin:6px 0; font-size:.92rem}
+.howto p{font-size:.88rem; color:var(--fp-text-muted); margin:10px 0 0}
+
+/* Ações */
+.actions{display:flex; flex-wrap:wrap; gap:10px; margin:22px 0}
+.btn{border:0; border-radius:var(--fp-radius); padding:13px 20px; font-family:var(--fp-font-title); font-weight:700; cursor:pointer; background:var(--fp-accent); color:var(--fp-on-accent); text-decoration:none; display:inline-block; text-align:center}
+.btn:hover{background:var(--fp-accent-hover)}
+.btn.ghost{background:transparent; color:var(--fp-text); border:1px solid var(--fp-border)}
+.btn.ghost:hover{border-color:var(--fp-accent)}
+.btn.danger{background:transparent; color:var(--fp-danger); border:1px solid var(--fp-border)}
+
+/* Relatório */
+.report-meta{display:flex; flex-wrap:wrap; gap:4px 18px; color:var(--fp-text-muted); font-size:.9rem; margin-top:10px}
+.verdict{border-radius:var(--fp-radius-lg); padding:16px 18px; margin:18px 0}
+.verdict.ok{background:var(--fp-success-soft); border:1px solid var(--fp-success)}
+.verdict.bad{background:var(--fp-danger-soft); border:1px solid var(--fp-danger)}
+.verdict.na{background:var(--fp-surface); border:1px solid var(--fp-border)}
+.verdict h2{font-size:1.15rem}
+.verdict p{margin:6px 0 0; font-size:.92rem}
+.disclaimer{font-size:.8rem; color:var(--fp-text-muted); margin-top:18px}
+.refs{font-size:.76rem; color:var(--fp-text-muted); margin-top:10px}
+.refs li{margin:3px 0}
+.print-only{display:none}
+.empty{color:var(--fp-text-muted); padding:8px 0}
+.ligado{margin:10px 0 0; font-size:.85rem; background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.3); border-radius:10px; padding:8px 12px}
+.ligado .salvo{color:var(--fp-success,#22c55e); font-weight:700}
+.lnk{background:none; border:0; color:var(--fp-text-muted); text-decoration:underline; cursor:pointer; font:inherit; padding:0 2px}
+.tbl td.melhor{color:var(--fp-success,#22c55e)}
+.tbl th.atual{color:var(--fp-accent)}
+
+.auth{max-width:440px; margin:40px auto 0}
+.auth h1{font-size:clamp(1.7rem,6vw,2.2rem); font-weight:800}
+.auth p{color:var(--fp-text-muted)}
+
+.toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--fp-text); color:var(--fp-bg); padding:10px 18px; border-radius:999px; font-size:.9rem; z-index:60; opacity:0; pointer-events:none; transition:opacity .2s; box-shadow:var(--fp-shadow)}
+.toast.show{opacity:1}
+
+@media (max-width:420px){
+  .trials{grid-template-columns:minmax(78px,1.1fr) repeat(var(--n),minmax(0,1fr)) minmax(50px,.8fr); gap:5px}
+  .trials input{padding:9px 2px; font-size:.95rem}
+  .fields{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff; color:#000; font-size:11pt}
+  .fp-header,.back,.actions,.no-print,.toast{display:none !important}
+  .wrap{max-width:none; padding:0}
+  .print-only{display:block}
+  .test,.verdict,.howto{break-inside:avoid; background:#fff !important; border-color:#999 !important}
+  .pill{border:1px solid currentColor}
+  .bar{border:1px solid #999}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+/* Documentos */
+.btn.sm{padding:7px 12px; font-size:.8rem}
+.btn:disabled,.module:disabled{opacity:.45; cursor:not-allowed}
+.aviso{font-size:.85rem; background:var(--fp-warning-soft); color:var(--fp-warning); border-radius:10px; padding:10px 12px; margin:12px 0}
+.aviso a{color:inherit}
+.warn-t{color:var(--fp-warning)}
+.field textarea,#texto,.add-livre input,.exame input{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:10px 12px; width:100%; outline:none; font:inherit; color:inherit}
+.field textarea:focus,#texto:focus,.add-livre input:focus,.exame input:focus{border-color:var(--fp-accent)}
+#texto{min-height:150px; line-height:1.5; resize:vertical}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 12px}
+.chip{background:var(--fp-surface2); border:1px solid var(--fp-border); color:var(--fp-text); border-radius:999px; padding:8px 12px; font-size:.85rem; cursor:pointer}
+.chip:hover{border-color:var(--fp-accent); color:var(--fp-accent)}
+.exame{display:grid; grid-template-columns:1fr auto; gap:6px 8px; align-items:center; background:var(--fp-surface); border:1px solid var(--fp-border); border-radius:12px; padding:10px 12px; margin:8px 0}
+.exame-n{font-weight:700; grid-column:1/2}
+.exame input{grid-column:1/2}
+.exame .x{grid-column:2; grid-row:1/3; background:none; border:1px solid var(--fp-border); color:var(--fp-text-muted); border-radius:8px; width:36px; height:36px; font-size:1.2rem; cursor:pointer}
+.exame .x:hover{color:var(--fp-danger); border-color:var(--fp-danger)}
+.add-livre{display:flex; gap:8px; margin:8px 0 4px}
+.refazer{margin-top:6px}
+/* folha (pré-visualização) */
+.folha{background:#fff; color:#111; border-radius:6px; padding:28px 26px 22px; margin:16px 0; box-shadow:0 4px 20px rgba(0,0,0,.35); font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.55}
+.f-cab{display:flex; gap:12px; align-items:center; border-bottom:1px solid #ccc; padding-bottom:10px; font-size:12px; color:#555}
+.f-cab b{display:block; font-size:15px; color:#111}
+.f-cab img{max-width:80px; max-height:44px; object-fit:contain}
+.f-tit{text-align:center; font-weight:700; font-size:15px; margin:26px 0 18px}
+.f-corpo p{margin:0 0 4px; text-align:justify; white-space:pre-wrap}
+.f-corpo p.vazio{height:8px}
+.f-data{text-align:right; margin:18px 0 44px}
+.f-ass{text-align:center; font-size:13px}
+.f-ass .linha{width:62%; margin:0 auto 6px; border-top:1px solid #333}
+.f-rod{border-top:1px solid #eee; margin-top:26px; padding-top:8px; text-align:center; font-size:11px; color:#777}
+</style>
+</head>
+<body>
+<header class="fp-header">
+  <div class="fp-header-in">
+    <div class="brand">
+      <div class="brand-row">
+        <img src="/logo-mark.png" alt="">
+        <span class="fp-logo">Fisio<b>+</b></span>
+        <span style="color:var(--fp-text-muted);font-size:10px;">by OrtoFlix</span>
+      </div>
+      <div class="fp-module-name">Documentos</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="fp-back" type="button" data-pacientes>👥 Pacientes</button>
+      <a class="fp-back" href="/">← Voltar</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <button class="back" id="backBtn" hidden>‹ Voltar</button>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   DOCUMENTOS — declaração de comparecimento e pedido de exame
+   • Gera o PDF no próprio aparelho (jsPDF, guardado no site).
+   • NADA do paciente é salvo: o formulário fica só na memória da página.
+   • Assinatura: só a linha para assinar à mão (decisão do dono).
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const app = $("#app");
+const esc = (v) => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400); }
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dataBr = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
+const dataExtenso = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) : ""; };
+const hora = (t) => { const m = String(t || "").match(/^(\d{2}):(\d{2})/); return m ? `${m[1]}h${m[2]}` : ""; };
+
+const DOCS = {
+  declaracao: { titulo: "DECLARAÇÃO DE COMPARECIMENTO", nome: "Declaração de comparecimento", arquivo: "declaracao-comparecimento", icone: "🗓️",
+    desc: "Comprova que o paciente esteve em atendimento, com data e horário." },
+  exame: { titulo: "SOLICITAÇÃO DE EXAME COMPLEMENTAR", nome: "Pedido de exame", arquivo: "pedido-exame", icone: "🩻",
+    desc: "Solicitação de exames complementares com a indicação clínica." }
+};
+const EXAMES = ["Radiografia", "Ressonância magnética", "Ultrassonografia", "Tomografia computadorizada", "Eletroneuromiografia", "Densitometria óssea", "Exames laboratoriais"];
+
+/* =========================================================
+   PERFIL DO PROFISSIONAL (Meu perfil, no hub)
+   ========================================================= */
+let logoPub = "";
+function sessao(){ return (window.FPSessao && FPSessao.get()) || null; }
+function perfil(){
+  const s = sessao(), d = (s && s.data) || {}, p = d.profile || {}, show = p.show || {};
+  return {
+    nome: (p.displayName || d.name || "").trim(), crefito: (p.crefito || d.crefito || "").trim(),
+    esp: (p.specialty || "").trim(), clinica: (p.clinicName || "").trim(), cidade: (p.city || "").trim(),
+    endereco: show.address ? (p.address || "").trim() : "", tel: show.whatsapp ? (p.whatsapp || "").trim() : "",
+    email: show.email ? (p.email || "").trim() : "", logo: logoPub
+  };
+}
+const perfilOk = (p) => !!(p.nome && p.crefito);
+function estudante(){
+  const d = (sessao() || {}).data || {};
+  return d.tipo === "estudante" && d.role !== "admin" && d.email !== "suporte@ortoflix.com";
+}
+
+/* =========================================================
+   FORMULÁRIO (só na memória)
+   ========================================================= */
+const novoForm = (tipo) => ({ tipo, pac: "", pid: "", cpf: "", data: hojeISO(), ini: "", fim: "", acomp: "", fin: "",
+  exames: [], indic: "", texto: "", editado: false });
+let form = null;
+
+function textoBase(f){
+  const p = perfil();
+  if (f.tipo === "declaracao"){
+    const pac = f.pac.trim() || "[nome do paciente]";
+    let t = `Declaro, para os devidos fins, que ${pac}`;
+    if (f.cpf.trim()) t += `, portador(a) do CPF nº ${f.cpf.trim()}`;
+    t += `, compareceu a atendimento fisioterapêutico no dia ${dataBr(f.data) || "[data]"}`;
+    if (hora(f.ini) && hora(f.fim)) t += `, no horário das ${hora(f.ini)} às ${hora(f.fim)}`;
+    else if (hora(f.ini)) t += `, a partir das ${hora(f.ini)}`;
+    if (p.clinica) t += `, em ${p.clinica}`;
+    t += ".";
+    if (f.acomp.trim()) t += ` Esteve acompanhado(a) por ${f.acomp.trim()}.`;
+    let fin = f.fin.trim();
+    if (fin){ fin = fin[0].toUpperCase() + fin.slice(1); if (!/[.!?]$/.test(fin)) fin += "."; t += ` ${fin}`; }
+    return t;
+  }
+  const linhas = [`Paciente: ${f.pac.trim() || "[nome do paciente]"}`, "", "Solicito a realização do(s) seguinte(s) exame(s) complementar(es):"];
+  const ex = f.exames.filter((e) => e.nome.trim());
+  if (ex.length) ex.forEach((e, i) => linhas.push(`${i + 1}. ${e.nome.trim()}${e.det.trim() ? ` — ${e.det.trim()}` : ""}`));
+  else linhas.push("1. [exame]");
+  linhas.push("", `Indicação clínica: ${f.indic.trim() || "[indicação clínica]"}`);
+  return linhas.join("\n");
+}
+function atualizarTexto(){
+  if (!form || form.editado) return;
+  form.texto = textoBase(form);
+  const ta = $("#texto"); if (ta) ta.value = form.texto;
+}
+function faltando(f){
+  const p = [];
+  if (!f.pac.trim()) p.push("o nome do paciente");
+  if (!f.data) p.push("a data");
+  if (f.tipo === "exame"){
+    if (!f.exames.some((e) => e.nome.trim())) p.push("pelo menos um exame");
+    if (!f.indic.trim()) p.push("a indicação clínica");
+  }
+  if (!f.texto.trim()) p.push("o texto");
+  return p;
+}
+
+/* =========================================================
+   VISTAS
+   ========================================================= */
+function cartaoPerfil(p){
+  if (!perfilOk(p)) return `<div class="verdict bad"><h2>Complete seu perfil</h2>
+      <p>Os documentos usam o seu nome e CREFITO. Preencha em <b>Meu perfil</b> (também a cidade, para a data).</p>
+      <div class="actions"><a class="btn" href="/?perfil=1">Completar meu perfil</a></div></div>`;
+  return `<div class="ligado">Assinado por <b>${esc(p.nome)}</b> · ${esc(p.crefito)}${p.cidade ? ` · ${esc(p.cidade)}` : ` · <span class="warn-t">sem cidade</span>`}
+      <div><a class="pac-pick" href="/?perfil=1">Editar meu perfil</a></div></div>`;
+}
+function viewHome(){
+  const p = perfil();
+  return `<section class="hero"><h1>Documentos</h1>
+      <p>Gere em PDF, no seu aparelho, prontos para imprimir ou enviar pelo WhatsApp. Nada do paciente fica salvo.</p></section>
+    ${cartaoPerfil(p)}
+    <div class="modules">${Object.entries(DOCS).map(([k, d]) => `<button class="module" data-novo="${k}" ${perfilOk(p) ? "" : "disabled"}>
+      <span class="ic">${d.icone}</span><h2>${esc(d.nome)}</h2><p>${esc(d.desc)}</p><span class="chev">›</span></button>`).join("")}</div>`;
+}
+const campo = (id, rot, val, extra = "") => `<div class="field ${extra.includes("full") ? "full" : ""}"><label for="${id}">${rot}</label>${val}</div>`;
+function cabForm(){
+  return `<div class="view-head"><h1>${DOCS[form.tipo].icone} ${esc(DOCS[form.tipo].nome)}</h1></div>
+    <p class="aviso">⚠️ Modelo de apoio. Revise o texto antes de emitir; a responsabilidade pelo conteúdo é do profissional.</p>
+    <div class="fields">
+      ${campo("f-pac", "Nome do paciente *", `<input id="f-pac" data-f="pac" value="${esc(form.pac)}" maxlength="120" autocomplete="off">`, "full")}
+      <div class="field full"><button class="pac-pick" data-pac-escolher type="button">👤 Escolher do cadastro de pacientes</button></div>`;
+}
+function viewDeclaracao(){
+  return `${cabForm()}
+      ${campo("f-cpf", "CPF (opcional)", `<input id="f-cpf" data-f="cpf" value="${esc(form.cpf)}" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">`)}
+      ${campo("f-data", "Data do atendimento *", `<input id="f-data" type="date" data-f="data" value="${esc(form.data)}">`)}
+      ${campo("f-ini", "Início", `<input id="f-ini" type="time" data-f="ini" value="${esc(form.ini)}">`)}
+      ${campo("f-fim", "Fim", `<input id="f-fim" type="time" data-f="fim" value="${esc(form.fim)}">`)}
+      ${campo("f-acomp", "Acompanhante (opcional)", `<input id="f-acomp" data-f="acomp" value="${esc(form.acomp)}" maxlength="120">`, "full")}
+      ${campo("f-fin", "Finalidade (opcional)", `<input id="f-fin" data-f="fin" value="${esc(form.fin)}" maxlength="200" placeholder="Ex.: para fins de comprovação junto ao empregador">`, "full")}
+    </div>${blocoTexto()}`;
+}
+function viewExame(){
+  return `${cabForm()}
+      ${campo("f-data", "Data *", `<input id="f-data" type="date" data-f="data" value="${esc(form.data)}">`)}
+    </div>
+    <h2 class="section-title">Exames *</h2>
+    <div class="chips">${EXAMES.map((e) => `<button type="button" class="chip" data-exame="${esc(e)}">+ ${esc(e)}</button>`).join("")}</div>
+    <div id="exames">${examesHtml()}</div>
+    <div class="add-livre"><input id="ex-livre" placeholder="Outro exame (texto livre)" maxlength="120"><button type="button" class="btn ghost sm" data-act="add-livre">Adicionar</button></div>
+    <div class="fields">
+      ${campo("f-indic", "Indicação clínica *", `<textarea id="f-indic" data-f="indic" rows="4" maxlength="1500" placeholder="Descreva achados funcionais e hipótese de diagnóstico fisioterapêutico">${esc(form.indic)}</textarea>`, "full")}
+    </div>${blocoTexto()}`;
+}
+function examesHtml(){
+  if (!form.exames.length) return `<p class="empty">Toque em um exame acima ou escreva outro.</p>`;
+  return form.exames.map((e, i) => `<div class="exame"><div class="exame-n">${i + 1}. ${esc(e.nome)}</div>
+    <input data-det="${i}" value="${esc(e.det)}" maxlength="160" placeholder="Região / detalhes (ex.: joelho direito, com laudo)" aria-label="Detalhes de ${esc(e.nome)}">
+    <button type="button" class="x" data-rem="${i}" aria-label="Remover ${esc(e.nome)}">×</button></div>`).join("");
+}
+function blocoTexto(){
+  return `<h2 class="section-title">Texto do documento</h2>
+    <p class="hint">O texto é montado a partir dos campos. Você pode editar à vontade antes de gerar.</p>
+    <textarea id="texto" rows="${form.tipo === "exame" ? 10 : 7}" maxlength="20000">${esc(form.texto)}</textarea>
+    <div class="refazer" ${form.editado ? "" : "hidden"}><button type="button" class="lnk" data-act="refazer">↺ Refazer o texto a partir dos campos</button></div>
+    <div class="actions"><button class="btn" data-act="previa">Pré-visualizar →</button><button class="btn ghost" data-act="limpar">Limpar</button></div>`;
+}
+
+/* ---------- pré-visualização (HTML, igual ao PDF) ---------- */
+function paragrafos(txt){ return String(txt || "").replace(/\r/g, "").split("\n"); }
+function localData(){
+  const p = perfil(), d = dataExtenso(form.data);
+  return `${p.cidade ? p.cidade + ", " : ""}${d}.`;
+}
+function viewPrevia(){
+  const p = perfil(), falta = faltando(form);
+  if (falta.length) return `<div class="verdict bad"><h2>Falta preencher</h2><p>Informe ${falta.join(", ")}.</p>
+    <div class="actions"><button class="btn" data-go="${form.tipo}">← Voltar ao formulário</button></div></div>`;
+  const cab = [p.crefito, p.esp, p.clinica].filter(Boolean);
+  const rod = [p.endereco, p.tel, p.email].filter(Boolean).join(" · ");
+  return `<div class="view-head"><h1>Pré-visualização</h1><p>Confira antes de gerar o PDF.</p></div>
+    ${p.cidade ? "" : `<p class="aviso">Sem cidade no seu perfil: a data sai sem o local. <a href="/?perfil=1">Adicionar cidade</a></p>`}
+    <div class="folha">
+      <div class="f-cab">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<div><b>${esc(p.nome)}</b>${cab.map((c) => `<div>${esc(c)}</div>`).join("")}</div></div>
+      <div class="f-tit">${esc(DOCS[form.tipo].titulo)}</div>
+      <div class="f-corpo">${paragrafos(form.texto).map((l) => l.trim() ? `<p>${esc(l)}</p>` : `<p class="vazio"></p>`).join("")}</div>
+      <p class="f-data">${esc(localData())}</p>
+      <div class="f-ass"><div class="linha"></div><b>${esc(p.nome)}</b><div>${esc(p.crefito)}</div></div>
+      ${rod ? `<div class="f-rod">${esc(rod)}</div>` : ""}
+    </div>
+    <div class="actions">
+      <button class="btn" data-act="compartilhar">📤 Compartilhar</button>
+      <button class="btn ghost" data-act="baixar">⬇️ Baixar PDF</button>
+      <button class="btn ghost" data-go="${form.tipo}">← Editar</button>
+    </div>
+    <div class="actions"><button class="lnk" data-act="novo">Novo documento</button></div>`;
+}
+
+/* =========================================================
+   PDF (jsPDF, carregado na primeira vez)
+   ========================================================= */
+let _jspdf = null;
+function carregarJsPDF(){
+  if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+  return _jspdf || (_jspdf = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "/documentos/jspdf.umd.min.js";
+    s.onload = () => window.jspdf ? res(window.jspdf.jsPDF) : rej(new Error("jsPDF"));
+    s.onerror = () => { _jspdf = null; rej(new Error("offline")); };
+    document.head.appendChild(s);
+  }));
+}
+// Logo como PNG (o jsPDF não lê WEBP) e no tamanho certo.
+function logoPng(src){
+  return new Promise((res) => {
+    if (!src) return res(null);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext("2d").drawImage(img, 0, 0);
+      try { res({ data: c.toDataURL("image/png"), w: img.naturalWidth, h: img.naturalHeight }); } catch (_) { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = src;
+  });
+}
+async function gerarPdf(){
+  const JsPDF = await carregarJsPDF();
+  const p = perfil();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
+  const W = 210, H = 297, ML = 25, MR = 25, MT = 20, MB = 25, LW = W - ML - MR, LH = 6.4;
+  const rod = [p.endereco, p.tel, p.email].filter(Boolean).join("  ·  ");
+  let y = MT;
+
+  // cabeçalho
+  const logo = await logoPng(p.logo);
+  let xTxt = ML;
+  if (logo){
+    const h = 16, w = Math.min(36, h * logo.w / logo.h);
+    doc.addImage(logo.data, "PNG", ML, y, w, w * logo.h / logo.w);
+    xTxt = ML + w + 6;
+  }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(20);
+  doc.text(p.nome, xTxt, y + 5);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(80);
+  let yc = y + 10.5;
+  [p.crefito, p.esp, p.clinica].filter(Boolean).forEach((l) => { doc.text(doc.splitTextToSize(l, W - MR - xTxt)[0], xTxt, yc); yc += 4.6; });
+  y = Math.max(yc, y + 18) + 2;
+  doc.setDrawColor(190); doc.setLineWidth(0.3); doc.line(ML, y, W - MR, y);
+  y += 16;
+
+  // título
+  doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(0);
+  doc.text(DOCS[form.tipo].titulo, W / 2, y, { align: "center" });
+  y += 14;
+
+  // corpo justificado, com quebra de página
+  doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0);
+  const novaPagina = () => { doc.addPage(); y = MT + 6; doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0); };
+  for (const par of paragrafos(form.texto)){
+    if (!par.trim()){ y += LH * 0.6; continue; }
+    const linhas = doc.splitTextToSize(par.trim(), LW);
+    linhas.forEach((ln, i) => {
+      if (y > H - MB - 4) novaPagina();
+      const ultima = i === linhas.length - 1, palavras = ln.trim().split(/\s+/);
+      if (ultima || palavras.length < 2) doc.text(ln.trim(), ML, y);
+      else {
+        const larg = palavras.reduce((a, w) => a + doc.getTextWidth(w), 0);
+        const gap = (LW - larg) / (palavras.length - 1);
+        let x = ML;
+        palavras.forEach((w) => { doc.text(w, x, y); x += doc.getTextWidth(w) + gap; });
+      }
+      y += LH;
+    });
+    y += LH * 0.35;
+  }
+
+  // local e data + assinatura (juntos na mesma página)
+  if (y + 52 > H - MB) novaPagina();
+  y += 8;
+  doc.text(localData(), W - MR, y, { align: "right" });
+  y += 30;
+  doc.setDrawColor(60); doc.setLineWidth(0.3); doc.line(W / 2 - 40, y, W / 2 + 40, y);
+  y += 5.5;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(p.nome, W / 2, y, { align: "center" });
+  y += 5;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text(p.crefito, W / 2, y, { align: "center" });
+
+  // rodapé e numeração
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++){
+    doc.setPage(i); doc.setFontSize(8.5); doc.setTextColor(120);
+    if (rod) doc.text(doc.splitTextToSize(rod, LW)[0], W / 2, H - 12, { align: "center" });
+    if (n > 1) doc.text(`Página ${i} de ${n}`, W - MR, H - 7, { align: "right" });
+  }
+  return doc;
+}
+function nomeArquivo(){
+  const slug = form.pac.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "paciente";
+  return `${DOCS[form.tipo].arquivo}-${slug}-${form.data}.pdf`;
+}
+async function entregar(modo, btn){
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = "Gerando…";
+  try {
+    const doc = await gerarPdf();
+    const blob = doc.output("blob"), nome = nomeArquivo();
+    const file = typeof File === "function" ? new File([blob], nome, { type: "application/pdf" }) : null;
+    if (modo === "compartilhar" && file && navigator.canShare && navigator.canShare({ files: [file] })){
+      try { await navigator.share({ files: [file], title: DOCS[form.tipo].nome }); }
+      catch (e) { if (e.name !== "AbortError") throw e; }
+    } else {
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      if (modo === "compartilhar") toast("Este aparelho não compartilha arquivos: o PDF foi baixado.");
+    }
+  } catch (e) {
+    console.error(e);
+    alert(e.message === "offline" ? "Não foi possível carregar o gerador de PDF. Verifique a internet e tente de novo." : "Não foi possível gerar o PDF.");
+  } finally { btn.disabled = false; btn.textContent = txt; }
+}
+window.__docTeste = { gerarPdf, nomeArquivo, get form(){ return form; } };
+
+/* =========================================================
+   ROTEAMENTO E EVENTOS
+   ========================================================= */
+function render(){
+  const route = location.hash.replace("#", "");
+  if (!authUI.user){ app.innerHTML = viewAuth(); $("#backBtn").hidden = true; return; }
+  if (estudante()){ app.innerHTML = `<section class="auth"><h1>Módulo para profissionais</h1><p>Este módulo é para profissionais. Em breve novidades para estudantes.</p><div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`; $("#backBtn").hidden = true; return; }
+  if (route && !form) { history.replaceState(null, "", location.pathname); return render(); }
+  app.innerHTML = route === "declaracao" && form.tipo === "declaracao" ? viewDeclaracao()
+    : route === "exame" && form.tipo === "exame" ? viewExame()
+    : route === "previa" ? viewPrevia() : viewHome();
+  $("#backBtn").hidden = !route;
+  window.scrollTo(0, 0);
+}
+function go(route){ if (location.hash.replace("#", "") === route) render(); else location.hash = route; }
+window.addEventListener("hashchange", render);
+$("#backBtn").addEventListener("click", () => go(form && location.hash === "#previa" ? form.tipo : ""));
+
+app.addEventListener("input", (e) => {
+  if (!form) return;
+  const t = e.target;
+  if (t.id === "texto"){ form.texto = t.value; form.editado = true; const r = app.querySelector(".refazer"); if (r) r.hidden = false; return; }
+  if (t.dataset.f){ form[t.dataset.f] = t.value; atualizarTexto(); return; }
+  if (t.dataset.det != null){ form.exames[+t.dataset.det].det = t.value; atualizarTexto(); }
+});
+app.addEventListener("keydown", (e) => { if (e.target.id === "ex-livre" && e.key === "Enter"){ e.preventDefault(); app.querySelector('[data-act="add-livre"]').click(); } });
+function redesenharExames(){ $("#exames").innerHTML = examesHtml(); atualizarTexto(); }
+app.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]"); if (g){ go(g.dataset.go); return; }
+  const n = e.target.closest("[data-novo]"); if (n){ form = novoForm(n.dataset.novo); form.texto = textoBase(form); go(n.dataset.novo); return; }
+  const ex = e.target.closest("[data-exame]"); if (ex){ form.exames.push({ nome: ex.dataset.exame, det: "" }); redesenharExames(); const ins = app.querySelectorAll("[data-det]"); ins[ins.length - 1]?.focus(); return; }
+  const rm = e.target.closest("[data-rem]"); if (rm){ form.exames.splice(+rm.dataset.rem, 1); redesenharExames(); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act;
+  if (act === "add-livre"){ const i = $("#ex-livre"); const v = i.value.trim(); if (!v) return; form.exames.push({ nome: v, det: "" }); i.value = ""; redesenharExames(); }
+  if (act === "refazer"){ form.editado = false; atualizarTexto(); a.parentElement.hidden = true; toast("Texto refeito a partir dos campos."); }
+  if (act === "previa"){ carregarJsPDF().catch(() => {}); go("previa"); }
+  if (act === "limpar"){ if (!confirm("Limpar todos os campos deste documento?")) return; form = novoForm(form.tipo); form.texto = textoBase(form); render(); }
+  if (act === "novo"){ form = null; go(""); }
+  if (act === "compartilhar" || act === "baixar") entregar(act, a);
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-pacientes]")) { window.FPPacientes ? FPPacientes.abrir({ modo: "gerenciar" }) : alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  if (!e.target.closest("[data-pac-escolher]") || !form) return;
+  if (!window.FPPacientes){ alert("Os pacientes ainda estão carregando. Tente de novo em instantes."); return; }
+  FPPacientes.abrir({ modo: "escolher", onEscolher: (p) => { form.pac = p.name || ""; form.pid = p.id; const i = $("#f-pac"); if (i) i.value = form.pac; atualizarTexto(); toast(`Paciente: ${form.pac.split(" ")[0]}`); } });
+});
+// Ao sair da página, nada fica guardado (o formulário vive só na memória).
+window.addEventListener("pagehide", () => { form = null; });
+
+/* =========================================================
+   LOGIN — usa o login único do Fisio+
+   ========================================================= */
+const authUI = { ready: false, user: null, mode: "login" };
+let authErro = false;
+(function(){
+  const s = window.FPSessao ? FPSessao.get() : null;
+  if (s && FPSessao.liberado(s.data)){
+    authUI.user = { uid: s.uid }; authUI.ready = true;
+    logoPub = (window.FPPerfil && FPPerfil.cached(s.uid)?.logo) || "";
+  }
+})();
+function viewAuth(){
+  if (authErro && !authUI.ready) return `<section class="auth"><h1>Não foi possível carregar</h1><p>Verifique a internet e recarregue a página, ou volte ao Fisio+.</p><div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`;
+  if (!authUI.ready) return `<section class="auth"><p>Carregando…</p></section>`;
+  if (authUI.mode === "pendente") return `<section class="auth"><h1>Cadastro aguardando aprovação</h1>
+      <p>Seu cadastro no Fisio+ ainda não foi liberado. Assim que for aprovado, este módulo abre normalmente.</p>
+      <div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`;
+  return `<section class="auth"><h1>Entre no Fisio+</h1>
+      <p>Os Documentos usam o mesmo login do Fisio+. Entre pelo Fisio+ e escolha este módulo no hub.</p>
+      <div class="actions"><a class="btn" href="/">Ir para o login do Fisio+</a></div></section>`;
+}
+window.addEventListener("fp-auth", (e) => {
+  const { estado, uid } = e.detail || {};
+  if (estado === "ok"){
+    const jaAberto = authUI.user && authUI.user.uid === uid;
+    authUI.user = { uid }; authUI.ready = true;
+    // perfil pode ter mudado no hub: redesenha só a tela inicial (não apaga o que está sendo digitado)
+    if (!jaAberto || !location.hash) render();
+    return;
+  }
+  if (estado === "erro"){ if (authUI.user) return; authErro = true; authUI.ready = false; render(); return; }
+  authUI.user = null; authUI.mode = estado === "pendente" ? "pendente" : "login";
+  authUI.ready = true; render();
+});
+window.addEventListener("fp-perfil", (e) => {
+  logoPub = (e.detail.perfil && e.detail.perfil.logo) || "";
+  if (!location.hash || location.hash === "#previa") render();
+});
+render();
+</script>
+<script type="module" src="/fp-modulo-auth.js" onerror="window.dispatchEvent(new CustomEvent('fp-auth',{detail:{estado:'erro'}}))"></script>
+</body>
+</html>

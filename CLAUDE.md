@@ -197,7 +197,28 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      estrutura oficial — o dono deve conferir com as versões brasileiras
      validadas.
    - WOMAC fica em Joelho e em Quadril (decisão do dono, 18/12/2026).
-6. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
+6. ⏳ **Documentos** (18/12/2026, branch `claude/documentos`; sem regra nova).
+   - `/documentos/app.html`, card no hub (`abrirDocumentos`, clique
+     `DOCUMENTOS`), painel e aba Sobre. Declaração de comparecimento e pedido
+     de exame (sem atestado, sem CID, sem citar COFFITO no PDF).
+   - Decisões do dono: **só a linha para assinar à mão** (sem imagem de
+     assinatura); botão **"Escolher do cadastro de pacientes"** só preenche o
+     nome; **estudantes bloqueados** (card mostra aviso; a página também
+     bloqueia). Usuários antigos sem `tipo` são liberados; admin também.
+   - Perfil: campo **Cidade** (`profile.city`, privado; não vai para
+     `profiles/{uid}`) para "Aracaju, 18 de dezembro de 2026.". Link
+     `/?perfil=1` abre o Meu perfil. Exige nome e CREFITO. Endereço, WhatsApp
+     e e-mail entram no rodapé só se marcados "Mostrar". Logo do perfil
+     público no cabeçalho.
+   - Texto-base montado pelos campos e **editável** (edição manual não é
+     sobrescrita; botão "Refazer"). Pré-visualização em HTML (folha) e PDF
+     pelo jsPDF 2.5.2 **guardado no site** (`documentos/jspdf.umd.min.js`,
+     MIT, carregado na 1ª geração). A4, corpo 12 pt justificado, quebra de
+     página com "Página x de n", local/data e assinatura juntos.
+     "Compartilhar" (arquivo via `navigator.share`) ou "Baixar PDF".
+   - **Nada do paciente é salvo** (nem aparelho, nem nuvem); formulário só
+     na memória. Teste: `rt/documentos.mjs` (29, usa pdftotext).
+7. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 
 Pacote aprovado em 17/12/2026 (fazer nesta ordem, mostrando cada item ao
@@ -275,6 +296,7 @@ Arquivos principais:
 | `marchalab/app.html` | Marcha Lab |
 | `dinamometria/app.html` | Dinamometria (manual, tração, preensão) |
 | `mq/app.html`, `mq/questionarios.js`, `mq/mq-nuvem.js`, `mq/mq-link.js` | MQ (questionários), reconstruído em 18/12/2026 |
+| `documentos/app.html` | Documentos (declaração de comparecimento, pedido de exame) em PDF |
 | `painel.html` | Painel admin (analytics dos cards do hub) |
 | `service-worker.js` | Cache do app (`CACHE_VERSION`, **aumente a cada publicação que mude arquivos do app**); SDK do Firebase e fontes em cache permanente (`fisioplus-cdn-v1`) |
 

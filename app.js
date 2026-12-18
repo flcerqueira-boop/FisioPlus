@@ -987,6 +987,24 @@ window.linkPlanToPatient = (planId) => abrirPacientes({
   }
 }).catch((e) => { console.error(e); alert("Não foi possível abrir os pacientes. Verifique a internet."); });
 
+// Link "Completar perfil" (vem dos Documentos): /?perfil=1
+if (new URLSearchParams(window.location.search).get("perfil") === "1" && !_patientPlanId) {
+  history.replaceState(null, "", window.location.pathname);
+  userReady.then(() => { if (currentUserData && (currentUserData.status === "approved" || currentUserData.role === "admin")) openProfileModal(); });
+}
+
+// Card Documentos: só para profissionais (estudantes veem um aviso).
+window.abrirDocumentos = (ev) => {
+  trackCardClick("DOCUMENTOS");
+  const d = currentUserData || window.FPSessao?.get()?.data || {};
+  if (d.tipo === "estudante" && d.role !== "admin" && currentUser?.email !== ADMIN_EMAIL) {
+    ev.preventDefault();
+    alert("Este módulo é para profissionais. Em breve novidades para estudantes.");
+    return false;
+  }
+  return true;
+};
+
 // Link "Novo plano para Fulano" (vem da linha do tempo): /?novoPlano=<id do paciente>
 const _novoPlanoPara = new URLSearchParams(window.location.search).get("novoPlano");
 if (_novoPlanoPara && !_patientPlanId) {
@@ -1299,9 +1317,9 @@ window.deleteExercise = async (id) => {
 // Privado: users/{uid}.profile (tudo o que foi digitado + o que mostrar).
 // Público: profiles/{uid} (só o que o profissional marcou para aparecer),
 // lido pelos relatórios e pela página do plano do paciente.
-const PROFILE_FIELDS = ["displayName", "crefito", "specialty", "clinicName", "address", "whatsapp", "email", "instagram", "site"];
+const PROFILE_FIELDS = ["displayName", "crefito", "specialty", "clinicName", "city", "address", "whatsapp", "email", "instagram", "site"];
 const PROFILE_CONTACTS = ["address", "whatsapp", "email", "instagram", "site"];
-const PF_INPUT = { displayName: "pf-name", crefito: "pf-crefito", specialty: "pf-specialty", clinicName: "pf-clinic",
+const PF_INPUT = { displayName: "pf-name", crefito: "pf-crefito", specialty: "pf-specialty", clinicName: "pf-clinic", city: "pf-city",
   address: "pf-address", whatsapp: "pf-whatsapp", email: "pf-email", instagram: "pf-instagram", site: "pf-site" };
 let profileLogo = "";
 
