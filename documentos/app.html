@@ -194,6 +194,10 @@ button,input,select,textarea{font:inherit; color:inherit}
 .f-asss .f-ass{flex:1; max-width:62%}
 .f-asss .f-ass .linha{width:90%}
 /* folha (pré-visualização) */
+.folha.est{position:relative; overflow:hidden}
+.folha .marca{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-55deg); white-space:nowrap; font-size:30px; font-weight:700; color:#000; opacity:.09; pointer-events:none; z-index:0}
+.folha.est > :not(.marca){position:relative; z-index:1}
+.aviso.est{border:1px solid #3b82f6; background:rgba(59,130,246,.12); color:#bfdbfe}
 .folha{background:#fff; color:#111; border-radius:6px; padding:28px 26px 22px; margin:16px 0; box-shadow:0 4px 20px rgba(0,0,0,.35); font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.55}
 .f-cab{display:flex; gap:12px; align-items:center; border-bottom:1px solid #ccc; padding-bottom:10px; font-size:12px; color:#555}
 .f-cab b{display:block; font-size:15px; color:#111}
@@ -267,6 +271,9 @@ let logoPub = "";
 function sessao(){ return (window.FPSessao && FPSessao.get()) || null; }
 function perfil(){
   const s = sessao(), d = (s && s.data) || {}, p = d.profile || {}, show = p.show || {};
+  // Estudante: só o nome + "Estudante" (sem CREFITO, especialidade, clínica, contatos ou logo).
+  if (estudante()) return { est: true, nome: (p.displayName || d.name || "").trim(), crefito: "Estudante", esp: "", clinica: "",
+    cidade: (p.city || "").trim(), endereco: "", tel: "", email: "", logo: "" };
   return {
     nome: (p.displayName || d.name || "").trim(), crefito: (p.crefito || d.crefito || "").trim(),
     esp: (p.specialty || "").trim(), clinica: (p.clinicName || "").trim(), cidade: (p.city || "").trim(),
@@ -274,7 +281,10 @@ function perfil(){
     email: show.email ? (p.email || "").trim() : "", logo: logoPub
   };
 }
-const perfilOk = (p) => !!(p.nome && p.crefito);
+const perfilOk = (p) => !!(p.nome && (p.est || p.crefito));
+const AVISO_EST = "Modo estudante: o PDF sai com marca d'água e não tem validade. Use para treinar e aprender.";
+const MARCA = "MODELO DE ESTUDO - SEM VALIDADE";
+const RODAPE_EST = "Documento de treino, sem validade profissional ou legal.";
 function estudante(){
   const d = (sessao() || {}).data || {};
   return d.tipo === "estudante" && d.role !== "admin" && d.email !== "suporte@ortoflix.com";
@@ -318,7 +328,7 @@ function textoBase(f){
 function textoTermo(f, p){
   const pac = f.pac.trim() || "[nome do paciente]";
   const cpfPac = f.cpf.trim() ? `, CPF nº ${f.cpf.trim()}` : "";
-  const prof = `${p.nome || "[fisioterapeuta]"}, ${p.crefito || "[CREFITO]"}`;
+  const prof = p.est ? `${p.nome || "[nome]"}, estudante de Fisioterapia` : `${p.nome || "[fisioterapeuta]"}, ${p.crefito || "[CREFITO]"}`;
   const L = [];
   if (f.menor){
     const resp = f.resp.trim() || "[nome do responsável legal]";
@@ -372,6 +382,8 @@ function faltando(f){
    VISTAS
    ========================================================= */
 function cartaoPerfil(p){
+  if (p.est) return `<p class="aviso est">🎓 ${AVISO_EST}</p>
+    <div class="ligado">Modelo em nome de <b>${esc(p.nome || "—")}</b> · Estudante</div>`;
   if (!perfilOk(p)) return `<div class="verdict bad"><h2>Complete seu perfil</h2>
       <p>Os documentos usam o seu nome e CREFITO. Preencha em <b>Meu perfil</b> (também a cidade, para a data).</p>
       <div class="actions"><a class="btn" href="/?perfil=1">Completar meu perfil</a></div></div>`;
@@ -389,6 +401,7 @@ function viewHome(){
 const campo = (id, rot, val, extra = "") => `<div class="field ${extra.includes("full") ? "full" : ""}"><label for="${id}">${rot}</label>${val}</div>`;
 function cabForm(){
   return `<div class="view-head"><h1>${DOCS[form.tipo].icone} ${esc(DOCS[form.tipo].nome)}</h1></div>
+    ${estudante() ? `<p class="aviso est">🎓 ${AVISO_EST}</p>` : ""}
     <p class="aviso">⚠️ ${form.tipo === "termo" ? "Modelo de apoio. Revise o texto antes de usar; para menores, o responsável legal deve assinar." : "Modelo de apoio. Revise o texto antes de emitir; a responsabilidade pelo conteúdo é do profissional."}</p>
     <div class="fields">
       ${campo("f-pac", "Nome do paciente *", `<input id="f-pac" data-f="pac" value="${esc(form.pac)}" maxlength="120" autocomplete="off">`, "full")}
@@ -471,13 +484,14 @@ function viewPrevia(){
   const rod = [p.endereco, p.tel, p.email].filter(Boolean).join(" · ");
   return `<div class="view-head"><h1>Pré-visualização</h1><p>Confira antes de gerar o PDF.</p></div>
     ${(form.cidade || "").trim() ? "" : `<p class="aviso">Sem cidade: a data sai sem o local. ${form.tipo === "termo" ? "Preencha a cidade no formulário." : `<a href="/?perfil=1">Adicionar cidade no perfil</a>`}</p>`}
-    <div class="folha">
+    ${p.est ? `<p class="aviso est">🎓 ${AVISO_EST}</p>` : ""}
+    <div class="folha${p.est ? " est" : ""}">${p.est ? `<div class="marca" aria-hidden="true">${MARCA}</div>` : ""}
       <div class="f-cab">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<div><b>${esc(p.nome)}</b>${cab.map((c) => `<div>${esc(c)}</div>`).join("")}</div></div>
       <div class="f-tit">${esc(DOCS[form.tipo].titulo)}</div>
       <div class="f-corpo">${paragrafos(form.texto).map((l) => l.trim() ? `<p>${esc(l)}</p>` : `<p class="vazio"></p>`).join("")}</div>
       <p class="f-data">${esc(localData())}</p>
       <div class="f-asss">${assinaturas().map((a) => `<div class="f-ass"><div class="linha"></div><b>${esc(a.l1)}</b><div>${esc(a.l2)}</div></div>`).join("")}</div>
-      ${rod ? `<div class="f-rod">${esc(rod)}</div>` : ""}
+      ${p.est ? `<div class="f-rod">${esc(RODAPE_EST)}</div>` : rod ? `<div class="f-rod">${esc(rod)}</div>` : ""}
     </div>
     <div class="actions">
       <button class="btn" data-act="compartilhar">📤 Compartilhar</button>
@@ -528,8 +542,18 @@ async function gerarPdf(){
   const p = perfil();
   const doc = new JsPDF({ unit: "mm", format: "a4" });
   const W = 210, H = 297, ML = 25, MR = 25, MT = 20, MB = 25, LW = W - ML - MR, LH = 6.4;
-  const rod = [p.endereco, p.tel, p.email].filter(Boolean).join("  ·  ");
+  const rod = p.est ? RODAPE_EST : [p.endereco, p.tel, p.email].filter(Boolean).join("  ·  ");
   let y = MT;
+  // marca d'água do estudante: desenhada primeiro em cada página (fica atrás do texto)
+  const marca = () => {
+    if (!p.est) return;
+    const ang = 55, rad = ang * Math.PI / 180;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(40); doc.setTextColor(222);
+    const w = doc.getTextWidth(MARCA);
+    doc.text(MARCA, W / 2 - (w / 2) * Math.cos(rad), H / 2 + (w / 2) * Math.sin(rad), { angle: ang });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0);
+  };
+  marca();
 
   // cabeçalho
   const logo = await logoPng(p.logo);
@@ -555,7 +579,7 @@ async function gerarPdf(){
 
   // corpo justificado, com quebra de página
   doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0);
-  const novaPagina = () => { doc.addPage(); y = MT + 6; doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0); };
+  const novaPagina = () => { doc.addPage(); marca(); y = MT + 6; doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0); };
   for (const par of paragrafos(form.texto)){
     if (!par.trim()){ y += LH * 0.6; continue; }
     const linhas = doc.splitTextToSize(par.trim(), LW);
@@ -602,7 +626,7 @@ async function gerarPdf(){
 }
 function nomeArquivo(){
   const slug = form.pac.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "paciente";
-  return `${DOCS[form.tipo].arquivo}-${slug}-${form.data}.pdf`;
+  return `${perfil().est ? "modelo-estudo-" : ""}${DOCS[form.tipo].arquivo}-${slug}-${form.data}.pdf`;
 }
 async function entregar(modo, btn){
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Gerando…";
@@ -632,7 +656,6 @@ window.__docTeste = { gerarPdf, nomeArquivo, get form(){ return form; } };
 function render(){
   const route = location.hash.replace("#", "");
   if (!authUI.user){ app.innerHTML = viewAuth(); $("#backBtn").hidden = true; return; }
-  if (estudante()){ app.innerHTML = `<section class="auth"><h1>Módulo para profissionais</h1><p>Este módulo é para profissionais. Em breve novidades para estudantes.</p><div class="actions"><a class="btn" href="/">← Voltar ao Fisio+</a></div></section>`; $("#backBtn").hidden = true; return; }
   if (route && !form) { history.replaceState(null, "", location.pathname); return render(); }
   app.innerHTML = route === "declaracao" && form.tipo === "declaracao" ? viewDeclaracao()
     : route === "exame" && form.tipo === "exame" ? viewExame()

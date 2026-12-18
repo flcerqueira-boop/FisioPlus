@@ -993,17 +993,8 @@ if (new URLSearchParams(window.location.search).get("perfil") === "1" && !_patie
   userReady.then(() => { if (currentUserData && (currentUserData.status === "approved" || currentUserData.role === "admin")) openProfileModal(); });
 }
 
-// Card Documentos: só para profissionais (estudantes veem um aviso).
-window.abrirDocumentos = (ev) => {
-  trackCardClick("DOCUMENTOS");
-  const d = currentUserData || window.FPSessao?.get()?.data || {};
-  if (d.tipo === "estudante" && d.role !== "admin" && currentUser?.email !== ADMIN_EMAIL) {
-    ev.preventDefault();
-    alert("Este módulo é para profissionais. Em breve novidades para estudantes.");
-    return false;
-  }
-  return true;
-};
+// Card Documentos: profissionais e estudantes (estudante gera modelo com marca d'água).
+window.abrirDocumentos = () => { trackCardClick("DOCUMENTOS"); return true; };
 
 // Link "Novo plano para Fulano" (vem da linha do tempo): /?novoPlano=<id do paciente>
 const _novoPlanoPara = new URLSearchParams(window.location.search).get("novoPlano");

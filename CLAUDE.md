@@ -203,8 +203,16 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      de exame (sem atestado, sem CID, sem citar COFFITO no PDF).
    - Decisões do dono: **só a linha para assinar à mão** (sem imagem de
      assinatura); botão **"Escolher do cadastro de pacientes"** só preenche o
-     nome; **estudantes bloqueados** (card mostra aviso; a página também
-     bloqueia). Usuários antigos sem `tipo` são liberados; admin também.
+     nome. Usuários antigos sem `tipo` são profissionais; admin também.
+   - **Estudantes** (Etapa B, 18/12/2026; antes eram bloqueados): usam o
+     módulo e geram os 3 documentos como **modelo de estudo**: marca d'água
+     diagonal cinza-clara "MODELO DE ESTUDO - SEM VALIDADE" em todas as
+     páginas, atrás do texto (desenhada no PDF); cabeçalho e assinatura com
+     nome + "Estudante" (sem CREFITO, especialidade, clínica, contatos ou
+     logo); rodapé "Documento de treino, sem validade profissional ou
+     legal."; arquivo `modelo-estudo-…pdf`; aviso azul na tela "Modo
+     estudante…". Nada é gravado (nem CREFITO). Termo: "Nome, estudante de
+     Fisioterapia".
    - Perfil: campo **Cidade** (`profile.city`, privado; não vai para
      `profiles/{uid}`) para "Aracaju, 18 de dezembro de 2026.". Link
      `/?perfil=1` abre o Meu perfil. Exige nome e CREFITO. Endereço, WhatsApp
@@ -230,7 +238,7 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      legal pesquisada: LGPD art. 8º §5º, 11 I, 14 §1º; COFFITO 424/2013 arts.
      10 V, 15 V, 32 III (Res. 532/2021) — o dono deve conferir os textos.
    - **Nada do paciente é salvo** (nem aparelho, nem nuvem); formulário só
-     na memória. Teste: `rt/documentos.mjs` (42, usa pdftotext).
+     na memória. Teste: `rt/documentos.mjs` (53, usa pdftotext).
 7. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 
