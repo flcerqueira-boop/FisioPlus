@@ -183,6 +183,16 @@ button,input,select,textarea{font:inherit; color:inherit}
 .exame .x:hover{color:var(--fp-danger); border-color:var(--fp-danger)}
 .add-livre{display:flex; gap:8px; margin:8px 0 4px}
 .refazer{margin-top:6px}
+.cks{display:flex; flex-wrap:wrap; gap:8px 18px; margin:4px 0 8px}
+.cks.col{flex-direction:column; gap:10px}
+.ck{display:flex; align-items:flex-start; gap:8px; font-size:.95rem; cursor:pointer; line-height:1.35}
+.ck input{width:20px; height:20px; min-height:0; accent-color:var(--fp-accent); flex-shrink:0; margin-top:1px}
+.prazo{display:flex; align-items:center; gap:8px}
+.prazo input[type=number]{width:72px; background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:8px 10px; color:inherit}
+.prazo select{background:var(--fp-surface2); border:1px solid var(--fp-border); border-radius:10px; padding:8px 10px; color:inherit}
+.f-asss{display:flex; gap:24px; justify-content:center}
+.f-asss .f-ass{flex:1; max-width:62%}
+.f-asss .f-ass .linha{width:90%}
 /* folha (pré-visualização) */
 .folha{background:#fff; color:#111; border-radius:6px; padding:28px 26px 22px; margin:16px 0; box-shadow:0 4px 20px rgba(0,0,0,.35); font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.55}
 .f-cab{display:flex; gap:12px; align-items:center; border-bottom:1px solid #ccc; padding-bottom:10px; font-size:12px; color:#555}
@@ -241,8 +251,13 @@ const DOCS = {
   declaracao: { titulo: "DECLARAÇÃO DE COMPARECIMENTO", nome: "Declaração de comparecimento", arquivo: "declaracao-comparecimento", icone: "🗓️",
     desc: "Comprova que o paciente esteve em atendimento, com data e horário." },
   exame: { titulo: "SOLICITAÇÃO DE EXAME COMPLEMENTAR", nome: "Pedido de exame", arquivo: "pedido-exame", icone: "🩻",
-    desc: "Solicitação de exames complementares com a indicação clínica." }
+    desc: "Solicitação de exames complementares com a indicação clínica." },
+  termo: { titulo: "TERMO DE AUTORIZAÇÃO DE USO DE IMAGEM", nome: "Termo de uso de imagem", arquivo: "termo-uso-imagem", icone: "📸",
+    desc: "Autorização do paciente (ou responsável) para fotos, vídeos e depoimentos." }
 };
+const FINALIDADES = [["redes", "redes sociais"], ["site", "site"], ["educativo", "material educativo"], ["aulas", "aulas e palestras"]];
+const MATERIAIS = [["foto", "fotos"], ["video", "vídeos"], ["depoimento", "depoimento"]];
+const lista = (arr) => arr.length <= 1 ? (arr[0] || "") : `${arr.slice(0, -1).join(", ")} e ${arr[arr.length - 1]}`;
 const EXAMES = ["Radiografia", "Ressonância magnética", "Ultrassonografia", "Tomografia computadorizada", "Eletroneuromiografia", "Densitometria óssea", "Exames laboratoriais"];
 
 /* =========================================================
@@ -269,7 +284,10 @@ function estudante(){
    FORMULÁRIO (só na memória)
    ========================================================= */
 const novoForm = (tipo) => ({ tipo, pac: "", pid: "", cpf: "", data: hojeISO(), ini: "", fim: "", acomp: "", fin: "",
-  exames: [], indic: "", texto: "", editado: false });
+  exames: [], indic: "", texto: "", editado: false,
+  // termo de imagem
+  menor: false, resp: "", cpfResp: "", fins: [], mats: [], ident: "rosto", prazoTipo: "revogacao", prazoN: "", prazoUn: "meses",
+  cidade: perfil().cidade });
 let form = null;
 
 function textoBase(f){
@@ -288,12 +306,44 @@ function textoBase(f){
     if (fin){ fin = fin[0].toUpperCase() + fin.slice(1); if (!/[.!?]$/.test(fin)) fin += "."; t += ` ${fin}`; }
     return t;
   }
+  if (f.tipo === "termo") return textoTermo(f, p);
   const linhas = [`Paciente: ${f.pac.trim() || "[nome do paciente]"}`, "", "Solicito a realização do(s) seguinte(s) exame(s) complementar(es):"];
   const ex = f.exames.filter((e) => e.nome.trim());
   if (ex.length) ex.forEach((e, i) => linhas.push(`${i + 1}. ${e.nome.trim()}${e.det.trim() ? ` — ${e.det.trim()}` : ""}`));
   else linhas.push("1. [exame]");
   linhas.push("", `Indicação clínica: ${f.indic.trim() || "[indicação clínica]"}`);
   return linhas.join("\n");
+}
+// Termo de uso de imagem (redação de apoio; o dono revisa).
+function textoTermo(f, p){
+  const pac = f.pac.trim() || "[nome do paciente]";
+  const cpfPac = f.cpf.trim() ? `, CPF nº ${f.cpf.trim()}` : "";
+  const prof = `${p.nome || "[fisioterapeuta]"}, ${p.crefito || "[CREFITO]"}`;
+  const L = [];
+  if (f.menor){
+    const resp = f.resp.trim() || "[nome do responsável legal]";
+    L.push(`Eu, ${resp}${f.cpfResp.trim() ? `, CPF nº ${f.cpfResp.trim()}` : ""}, autorizo, na qualidade de responsável legal por ${pac}${cpfPac}, o(a) fisioterapeuta ${prof}, a utilizar a imagem de ${pac}, registrada durante o atendimento fisioterapêutico, nas condições descritas abaixo.`);
+  } else {
+    L.push(`Eu, ${pac}${cpfPac}, autorizo o(a) fisioterapeuta ${prof}, a utilizar a minha imagem, registrada durante o meu atendimento fisioterapêutico, nas condições descritas abaixo.`);
+  }
+  const quem = f.menor ? pac : "mim";
+  const mats = MATERIAIS.filter(([k]) => f.mats.includes(k)).map(([, t]) => t);
+  const fins = FINALIDADES.filter(([k]) => f.fins.includes(k)).map(([, t]) => t);
+  L.push("");
+  L.push(`1. Material autorizado: ${lista(mats) || "[marque o tipo de material]"}.`);
+  L.push(`2. Finalidades autorizadas: ${lista(fins) || "[marque as finalidades]"}. O material não será usado para outras finalidades sem nova autorização.`);
+  L.push(f.ident === "rosto"
+    ? `3. Identificação: o rosto ${f.menor ? `de ${pac}` : "do(a) paciente"} pode aparecer nas imagens.`
+    : `3. Identificação: as imagens serão usadas somente sem identificação, ou seja, sem mostrar o rosto, tatuagens ou marcas que permitam reconhecer ${f.menor ? pac : "o(a) paciente"}.`);
+  const n = parseInt(f.prazoN, 10);
+  L.push(f.prazoTipo === "periodo" && n > 0
+    ? `4. Prazo: esta autorização vale por ${n} ${f.prazoUn === "anos" ? (n === 1 ? "ano" : "anos") : (n === 1 ? "mês" : "meses")} a partir desta data, salvo revogação antes desse prazo.`
+    : `4. Prazo: esta autorização vale até que seja revogada.`);
+  L.push(`5. Esta autorização é gratuita, voluntária e específica para os materiais e as finalidades indicados acima, sem qualquer pagamento.`);
+  L.push(`6. A autorização pode ser revogada a qualquer momento, por solicitação ao(à) fisioterapeuta, sem nenhum prejuízo ao atendimento. Após a revogação, o material não será usado em novas publicações e será retirado dos canais sob responsabilidade do(a) fisioterapeuta, sempre que possível.`);
+  L.push(`7. A recusa em autorizar ou a revogação desta autorização não altera nem prejudica o tratamento ${f.menor ? `de ${pac}` : "fisioterapêutico"}.`);
+  L.push(`8. Os dados pessoais e as imagens, por estarem relacionados à saúde, serão tratados com sigilo, apenas para as finalidades autorizadas, conforme a Lei Geral de Proteção de Dados Pessoais (LGPD).`);
+  return L.join("\n");
 }
 function atualizarTexto(){
   if (!form || form.editado) return;
@@ -307,6 +357,12 @@ function faltando(f){
   if (f.tipo === "exame"){
     if (!f.exames.some((e) => e.nome.trim())) p.push("pelo menos um exame");
     if (!f.indic.trim()) p.push("a indicação clínica");
+  }
+  if (f.tipo === "termo"){
+    if (f.menor && !f.resp.trim()) p.push("o nome do responsável legal");
+    if (!f.fins.length) p.push("pelo menos uma finalidade");
+    if (!f.mats.length) p.push("pelo menos um tipo de material");
+    if (f.prazoTipo === "periodo" && !(parseInt(f.prazoN, 10) > 0)) p.push("o prazo");
   }
   if (!f.texto.trim()) p.push("o texto");
   return p;
@@ -333,7 +389,7 @@ function viewHome(){
 const campo = (id, rot, val, extra = "") => `<div class="field ${extra.includes("full") ? "full" : ""}"><label for="${id}">${rot}</label>${val}</div>`;
 function cabForm(){
   return `<div class="view-head"><h1>${DOCS[form.tipo].icone} ${esc(DOCS[form.tipo].nome)}</h1></div>
-    <p class="aviso">⚠️ Modelo de apoio. Revise o texto antes de emitir; a responsabilidade pelo conteúdo é do profissional.</p>
+    <p class="aviso">⚠️ ${form.tipo === "termo" ? "Modelo de apoio. Revise o texto antes de usar; para menores, o responsável legal deve assinar." : "Modelo de apoio. Revise o texto antes de emitir; a responsabilidade pelo conteúdo é do profissional."}</p>
     <div class="fields">
       ${campo("f-pac", "Nome do paciente *", `<input id="f-pac" data-f="pac" value="${esc(form.pac)}" maxlength="120" autocomplete="off">`, "full")}
       <div class="field full"><button class="pac-pick" data-pac-escolher type="button">👤 Escolher do cadastro de pacientes</button></div>`;
@@ -360,6 +416,33 @@ function viewExame(){
       ${campo("f-indic", "Indicação clínica *", `<textarea id="f-indic" data-f="indic" rows="4" maxlength="1500" placeholder="Descreva achados funcionais e hipótese de diagnóstico fisioterapêutico">${esc(form.indic)}</textarea>`, "full")}
     </div>${blocoTexto()}`;
 }
+const caixa = (grupo, k, t, on) => `<label class="ck"><input type="checkbox" data-arr="${grupo}" value="${k}" ${on ? "checked" : ""}> ${esc(t)}</label>`;
+const radio = (nome, v, t, on) => `<label class="ck"><input type="radio" name="${nome}" data-f="${nome}" value="${v}" ${on ? "checked" : ""}> ${esc(t)}</label>`;
+function viewTermo(){
+  return `${cabForm()}
+      ${campo("f-cpf", "CPF do paciente (opcional)", `<input id="f-cpf" data-f="cpf" value="${esc(form.cpf)}" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">`, "full")}
+      <div class="field full"><label class="ck"><input type="checkbox" id="f-menor" data-bool="menor" ${form.menor ? "checked" : ""}> Paciente menor de idade ou sem capacidade de decidir</label></div>
+      <div class="field full resp" ${form.menor ? "" : "hidden"}><div class="fields" style="margin:0">
+        ${campo("f-resp", "Nome do responsável legal *", `<input id="f-resp" data-f="resp" value="${esc(form.resp)}" maxlength="120">`)}
+        ${campo("f-cpfResp", "CPF do responsável (opcional)", `<input id="f-cpfResp" data-f="cpfResp" value="${esc(form.cpfResp)}" inputmode="numeric" maxlength="14">`)}
+      </div></div>
+    </div>
+    <h2 class="section-title">Finalidades *</h2>
+    <div class="cks">${FINALIDADES.map(([k, t]) => caixa("fins", k, t[0].toUpperCase() + t.slice(1), form.fins.includes(k))).join("")}</div>
+    <h2 class="section-title">Tipo de material *</h2>
+    <div class="cks">${MATERIAIS.map(([k, t]) => caixa("mats", k, t[0].toUpperCase() + t.slice(1), form.mats.includes(k))).join("")}</div>
+    <h2 class="section-title">Identificação</h2>
+    <div class="cks col">${radio("ident", "rosto", "O rosto pode aparecer", form.ident === "rosto")}${radio("ident", "anonimo", "Somente sem identificação (sem rosto, tatuagens ou marcas que identifiquem)", form.ident === "anonimo")}</div>
+    <h2 class="section-title">Prazo</h2>
+    <div class="cks col">${radio("prazoTipo", "revogacao", "Até a revogação", form.prazoTipo === "revogacao")}
+      <div class="prazo">${radio("prazoTipo", "periodo", "Por", form.prazoTipo === "periodo")}
+        <input id="f-prazoN" data-f="prazoN" type="number" min="1" max="99" inputmode="numeric" value="${esc(form.prazoN)}" aria-label="Quantidade">
+        <select id="f-prazoUn" data-f="prazoUn" aria-label="Unidade"><option value="meses" ${form.prazoUn === "meses" ? "selected" : ""}>meses</option><option value="anos" ${form.prazoUn === "anos" ? "selected" : ""}>anos</option></select></div></div>
+    <div class="fields">
+      ${campo("f-cidade", "Cidade", `<input id="f-cidade" data-f="cidade" value="${esc(form.cidade)}" maxlength="60">`)}
+      ${campo("f-data", "Data *", `<input id="f-data" type="date" data-f="data" value="${esc(form.data)}">`)}
+    </div>${blocoTexto()}`;
+}
 function examesHtml(){
   if (!form.exames.length) return `<p class="empty">Toque em um exame acima ou escreva outro.</p>`;
   return form.exames.map((e, i) => `<div class="exame"><div class="exame-n">${i + 1}. ${esc(e.nome)}</div>
@@ -369,7 +452,7 @@ function examesHtml(){
 function blocoTexto(){
   return `<h2 class="section-title">Texto do documento</h2>
     <p class="hint">O texto é montado a partir dos campos. Você pode editar à vontade antes de gerar.</p>
-    <textarea id="texto" rows="${form.tipo === "exame" ? 10 : 7}" maxlength="20000">${esc(form.texto)}</textarea>
+    <textarea id="texto" rows="${form.tipo === "declaracao" ? 7 : form.tipo === "termo" ? 16 : 10}" maxlength="20000">${esc(form.texto)}</textarea>
     <div class="refazer" ${form.editado ? "" : "hidden"}><button type="button" class="lnk" data-act="refazer">↺ Refazer o texto a partir dos campos</button></div>
     <div class="actions"><button class="btn" data-act="previa">Pré-visualizar →</button><button class="btn ghost" data-act="limpar">Limpar</button></div>`;
 }
@@ -377,8 +460,8 @@ function blocoTexto(){
 /* ---------- pré-visualização (HTML, igual ao PDF) ---------- */
 function paragrafos(txt){ return String(txt || "").replace(/\r/g, "").split("\n"); }
 function localData(){
-  const p = perfil(), d = dataExtenso(form.data);
-  return `${p.cidade ? p.cidade + ", " : ""}${d}.`;
+  const d = dataExtenso(form.data), cid = (form.cidade || "").trim();
+  return `${cid ? cid + ", " : ""}${d}.`;
 }
 function viewPrevia(){
   const p = perfil(), falta = faltando(form);
@@ -387,13 +470,13 @@ function viewPrevia(){
   const cab = [p.crefito, p.esp, p.clinica].filter(Boolean);
   const rod = [p.endereco, p.tel, p.email].filter(Boolean).join(" · ");
   return `<div class="view-head"><h1>Pré-visualização</h1><p>Confira antes de gerar o PDF.</p></div>
-    ${p.cidade ? "" : `<p class="aviso">Sem cidade no seu perfil: a data sai sem o local. <a href="/?perfil=1">Adicionar cidade</a></p>`}
+    ${(form.cidade || "").trim() ? "" : `<p class="aviso">Sem cidade: a data sai sem o local. ${form.tipo === "termo" ? "Preencha a cidade no formulário." : `<a href="/?perfil=1">Adicionar cidade no perfil</a>`}</p>`}
     <div class="folha">
       <div class="f-cab">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ""}<div><b>${esc(p.nome)}</b>${cab.map((c) => `<div>${esc(c)}</div>`).join("")}</div></div>
       <div class="f-tit">${esc(DOCS[form.tipo].titulo)}</div>
       <div class="f-corpo">${paragrafos(form.texto).map((l) => l.trim() ? `<p>${esc(l)}</p>` : `<p class="vazio"></p>`).join("")}</div>
       <p class="f-data">${esc(localData())}</p>
-      <div class="f-ass"><div class="linha"></div><b>${esc(p.nome)}</b><div>${esc(p.crefito)}</div></div>
+      <div class="f-asss">${assinaturas().map((a) => `<div class="f-ass"><div class="linha"></div><b>${esc(a.l1)}</b><div>${esc(a.l2)}</div></div>`).join("")}</div>
       ${rod ? `<div class="f-rod">${esc(rod)}</div>` : ""}
     </div>
     <div class="actions">
@@ -402,6 +485,14 @@ function viewPrevia(){
       <button class="btn ghost" data-go="${form.tipo}">← Editar</button>
     </div>
     <div class="actions"><button class="lnk" data-act="novo">Novo documento</button></div>`;
+}
+
+// Blocos de assinatura (só a linha para assinar à mão).
+function assinaturas(){
+  const p = perfil(), prof = { l1: p.nome, l2: p.crefito };
+  if (form.tipo !== "termo") return [prof];
+  const pac = form.menor ? { l1: form.resp.trim(), l2: `Responsável legal por ${form.pac.trim()}` } : { l1: form.pac.trim(), l2: "Paciente" };
+  return [pac, prof];
 }
 
 /* =========================================================
@@ -483,16 +574,22 @@ async function gerarPdf(){
     y += LH * 0.35;
   }
 
-  // local e data + assinatura (juntos na mesma página)
-  if (y + 52 > H - MB) novaPagina();
+  // local e data + assinatura(s) (juntos na mesma página)
+  const ass = assinaturas();
+  if (y + 56 > H - MB) novaPagina();
   y += 8;
   doc.text(localData(), W - MR, y, { align: "right" });
   y += 30;
-  doc.setDrawColor(60); doc.setLineWidth(0.3); doc.line(W / 2 - 40, y, W / 2 + 40, y);
-  y += 5.5;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(p.nome, W / 2, y, { align: "center" });
-  y += 5;
-  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text(p.crefito, W / 2, y, { align: "center" });
+  const larg = ass.length > 1 ? 72 : 80, centros = ass.length > 1 ? [ML + LW * 0.25, ML + LW * 0.75] : [W / 2];
+  ass.forEach((a, i) => {
+    const cx = centros[i]; let ya = y;
+    doc.setDrawColor(60); doc.setLineWidth(0.3); doc.line(cx - larg / 2, ya, cx + larg / 2, ya);
+    ya += 5.5;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(0);
+    doc.splitTextToSize(a.l1, larg).slice(0, 2).forEach((l) => { doc.text(l, cx, ya, { align: "center" }); ya += 5; });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+    doc.splitTextToSize(a.l2, larg).slice(0, 2).forEach((l) => { doc.text(l, cx, ya, { align: "center" }); ya += 4.5; });
+  });
 
   // rodapé e numeração
   const n = doc.getNumberOfPages();
@@ -539,6 +636,7 @@ function render(){
   if (route && !form) { history.replaceState(null, "", location.pathname); return render(); }
   app.innerHTML = route === "declaracao" && form.tipo === "declaracao" ? viewDeclaracao()
     : route === "exame" && form.tipo === "exame" ? viewExame()
+    : route === "termo" && form.tipo === "termo" ? viewTermo()
     : route === "previa" ? viewPrevia() : viewHome();
   $("#backBtn").hidden = !route;
   window.scrollTo(0, 0);
@@ -551,9 +649,17 @@ app.addEventListener("input", (e) => {
   if (!form) return;
   const t = e.target;
   if (t.id === "texto"){ form.texto = t.value; form.editado = true; const r = app.querySelector(".refazer"); if (r) r.hidden = false; return; }
-  if (t.dataset.f){ form[t.dataset.f] = t.value; atualizarTexto(); return; }
+  if (t.dataset.f){
+    form[t.dataset.f] = t.value;
+    // digitar o prazo já marca "Por N meses/anos"
+    if (t.dataset.f === "prazoN" && t.value){ form.prazoTipo = "periodo"; const r = app.querySelector('input[name="prazoTipo"][value="periodo"]'); if (r) r.checked = true; }
+    atualizarTexto(); return;
+  }
+  if (t.dataset.arr){ const a = form[t.dataset.arr]; const i = a.indexOf(t.value); if (t.checked && i < 0) a.push(t.value); if (!t.checked && i >= 0) a.splice(i, 1); atualizarTexto(); return; }
+  if (t.dataset.bool){ form[t.dataset.bool] = t.checked; const r = app.querySelector(".resp"); if (r) r.hidden = !form.menor; atualizarTexto(); return; }
   if (t.dataset.det != null){ form.exames[+t.dataset.det].det = t.value; atualizarTexto(); }
 });
+app.addEventListener("change", (e) => { if (e.target.type === "radio" || e.target.tagName === "SELECT") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 app.addEventListener("keydown", (e) => { if (e.target.id === "ex-livre" && e.key === "Enter"){ e.preventDefault(); app.querySelector('[data-act="add-livre"]').click(); } });
 function redesenharExames(){ $("#exames").innerHTML = examesHtml(); atualizarTexto(); }
 app.addEventListener("click", (e) => {

@@ -216,8 +216,21 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      MIT, carregado na 1ª geração). A4, corpo 12 pt justificado, quebra de
      página com "Página x de n", local/data e assinatura juntos.
      "Compartilhar" (arquivo via `navigator.share`) ou "Baixar PDF".
+   - **Termo de autorização de uso de imagem** (3º documento, Etapa A,
+     18/12/2026): paciente + CPF; menor/sem capacidade → responsável legal
+     ("autorizo, na qualidade de responsável legal por…"); finalidades
+     (redes sociais, site, material educativo, aulas e palestras); material
+     (fotos, vídeos, depoimento); identificação (rosto pode aparecer / só sem
+     identificação); prazo (N meses/anos ou até a revogação); cidade (vem do
+     perfil, editável) e data. Cláusulas: gratuita, voluntária e específica;
+     revogável a qualquer momento sem prejuízo ao atendimento; recusa não
+     afeta o tratamento; LGPD. **Sem citar lei no PDF.** Duas linhas de
+     assinatura (paciente ou responsável + profissional). Aviso na tela:
+     "Modelo de apoio… para menores, o responsável legal deve assinar." Base
+     legal pesquisada: LGPD art. 8º §5º, 11 I, 14 §1º; COFFITO 424/2013 arts.
+     10 V, 15 V, 32 III (Res. 532/2021) — o dono deve conferir os textos.
    - **Nada do paciente é salvo** (nem aparelho, nem nuvem); formulário só
-     na memória. Teste: `rt/documentos.mjs` (29, usa pdftotext).
+     na memória. Teste: `rt/documentos.mjs` (42, usa pdftotext).
 7. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 
@@ -296,7 +309,7 @@ Arquivos principais:
 | `marchalab/app.html` | Marcha Lab |
 | `dinamometria/app.html` | Dinamometria (manual, tração, preensão) |
 | `mq/app.html`, `mq/questionarios.js`, `mq/mq-nuvem.js`, `mq/mq-link.js` | MQ (questionários), reconstruído em 18/12/2026 |
-| `documentos/app.html` | Documentos (declaração de comparecimento, pedido de exame) em PDF |
+| `documentos/app.html` | Documentos (declaração de comparecimento, pedido de exame, termo de uso de imagem) em PDF |
 | `painel.html` | Painel admin (analytics dos cards do hub) |
 | `service-worker.js` | Cache do app (`CACHE_VERSION`, **aumente a cada publicação que mude arquivos do app**); SDK do Firebase e fontes em cache permanente (`fisioplus-cdn-v1`) |
 
