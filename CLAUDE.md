@@ -193,7 +193,7 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
      em `questionarios.js` (botões 0…10). Textos em português são tradução da
      estrutura oficial — o dono deve conferir com as versões brasileiras
      validadas.
-   - Ainda a decidir: WOMAC listado em Joelho e Quadril.
+   - WOMAC fica em Joelho e em Quadril (decisão do dono, 18/12/2026).
 6. ⏳ **Hotmart por último**: liberação automática do acesso para assinantes.
    Só quando todo o sistema estiver "redondo".
 
