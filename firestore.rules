@@ -157,11 +157,18 @@ service cloud.firestore {
     }
 
     // ─── MQ: pacientes ───────────────────────────────────────────────────
+    function evalLinkOk(e) {
+      return e is map
+        && e.keys().hasOnly(['date', 'q', 'score', 'v', 'at', 'ver'])
+        && shortString(e.get('q', ''), 30)
+        && shortString(e.get('score', ''), 120)
+        && shortString(e.get('date', ''), 20)
+        && shortString(e.get('at', ''), 40);
+    }
     match /patients/{patientId} {
-      // O paciente que recebe o link do questionário (sem login) abre o
-      // próprio registro pelo ID que vem no link — não consegue listar.
-      allow get: if true;
-      allow list: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+      // Só o profissional dono (ou admin) lê. O paciente do link do
+      // questionário NÃO lê nada (desde 18/12/2026): só envia as respostas.
+      allow read: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
 
       allow create: if isApproved() && request.resource.data.profId == request.auth.uid;
 
@@ -170,24 +177,33 @@ service cloud.firestore {
         (signedIn()
           && (resource.data.profId == request.auth.uid || isAdmin())
           && request.resource.data.profId == resource.data.profId)
-        // o paciente, pelo link, só pode ACRESCENTAR um resultado ao histórico
+        // o paciente, pelo link, só pode ACRESCENTAR um resultado (no fim) ao
+        // histórico, sem mexer nos anteriores
         || (changes(['evals'])
           && request.resource.data.evals is list
-          && request.resource.data.evals.size() == resource.data.get('evals', []).size() + 1);
+          && request.resource.data.evals.size() == resource.data.get('evals', []).size() + 1
+          && request.resource.data.evals.hasAll(resource.data.get('evals', []))
+          && evalLinkOk(request.resource.data.evals[request.resource.data.evals.size() - 1]));
 
       allow delete: if signedIn() && (resource.data.profId == request.auth.uid || isAdmin());
     }
 
     // ─── MQ: avaliações (respostas dos questionários) ────────────────────
     match /evaluations/{id} {
-      allow read: if signedIn() && (resource.data.get('profId', '') == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.get('profId', '') == request.auth.uid || isAdmin()
+        // respondida pelo paciente via link: lê o dono do paciente
+        || (resource.data.get('via', '') == 'link' && resource.data.get('patientId', '') != ''
+            && get(/databases/$(database)/documents/patients/$(resource.data.patientId)).data.profId == request.auth.uid));
 
       // Feita pelo profissional dentro do MQ…
       allow create: if (isApproved() && request.resource.data.profId == request.auth.uid)
         // …ou pelo paciente via link (ligada a um paciente que existe, ou
         // sem paciente quando o link foi gerado sem cadastro).
         || (request.resource.data.via == 'link'
-          && !('profId' in request.resource.data)
+          && request.resource.data.keys().hasOnly(['patientId', 'patientName', 'questionnaire', 'ver', 'result', 'scoreStr', 'via', 'date', 'createdAt'])
+          && shortString(request.resource.data.get('patientName', ''), 80)
+          && shortString(request.resource.data.get('questionnaire', ''), 30)
+          && shortString(request.resource.data.get('scoreStr', ''), 120)
           && request.resource.data.patientId is string
           && (request.resource.data.patientId == ''
               || exists(/databases/$(database)/documents/patients/$(request.resource.data.patientId))));

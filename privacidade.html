@@ -83,7 +83,7 @@ th{color:var(--fp-text-muted);font-weight:600}
     <tr><td>Pacientes: nome, idade, sexo, condição/queixa</td><td>Cadastro único usado pelas ferramentas</td><td>Firebase (Google)</td></tr>
     <tr><td>Telefone e e-mail do paciente (opcionais)</td><td>Enviar o plano direto no WhatsApp ou por e-mail do paciente</td><td>Firebase (Google), em área separada que só você lê. Nunca aparecem no link do plano nem no questionário</td></tr>
     <tr><td>Planos de exercícios (nome do paciente e exercícios)</td><td>Gerar o link do plano para o paciente</td><td>Firebase (Google)</td></tr>
-    <tr><td>Respostas de questionários (MQ) e escores</td><td>Acompanhar a evolução do paciente</td><td>Firebase (Google)</td></tr>
+    <tr><td>Respostas de questionários (MQ) e escores</td><td>Acompanhar a evolução do paciente</td><td>Firebase (Google), visíveis apenas para você. O paciente envia as respostas pelo link, mas não consegue ler a ficha nem resultados anteriores</td></tr>
     <tr><td>Testes Funcionais, Marcha Lab e Dinamometria (iniciais, peso e resultados)</td><td>Calcular e gerar relatórios</td><td>No seu aparelho. Só vão para a nuvem se você tocar em “Salvar na ficha do paciente”: aí ficam ligados ao paciente do cadastro, visíveis apenas para você (nunca pelo link do paciente)</td></tr>
     <tr><td>Páginas visitadas e cliques nos cards do hub (sem dados de pacientes)</td><td>Saber quais ferramentas são usadas e melhorar o app</td><td>Google Analytics e Firebase</td></tr>
   </table>
@@ -106,7 +106,8 @@ th{color:var(--fp-text-muted);font-weight:600}
   <p>Quando você envia um plano ou questionário, o paciente abre pelo link, <b>sem precisar de login</b>. Por isso, qualquer
     pessoa que tiver o link consegue ver aquele plano (nome do paciente, exercícios e seus dados de contato marcados no perfil).
     Envie o link apenas para o próprio paciente. Os links são longos e impossíveis de adivinhar, e ninguém consegue listar os
-    planos ou pacientes de outro profissional.</p>
+    planos ou pacientes de outro profissional. No questionário, o link serve só para <b>responder</b>: ele não mostra a ficha
+    do paciente nem resultados anteriores.</p>
 
   <h3>1.5 Segurança</h3>
   <ul>

@@ -57,11 +57,14 @@ Ele guarda as decisões já tomadas, para que nada precise ser explicado de novo
 - Existe uma **linha do tempo central** por paciente, em `/pacientes/app.html`.
 - Planos antigos ganham o botão **"Vincular paciente"**. A linha do tempo também
   sugere os planos com nome parecido.
-- **LGPD:** o link de questionário do MQ abre `patients/{id}` sem login
-  (`allow get: if true`). Por isso o cadastro guarda **só identificação
-  simples**: nome, idade, sexo e condição. Nada de telefone, endereço ou
-  evolução clínica no documento do paciente (o telefone fica em `contacts`,
-  ver abaixo).
+- **LGPD:** até 18/12/2026 o link do questionário abria `patients/{id}` sem
+  login (`allow get: if true`). Desde a regra de 18/12/2026 (branch
+  `claude/mq-privacidade`) **só o dono lê** a ficha. O paciente do link só
+  ENVIA: cria `evaluations` (`via:"link"`, campos limitados) e acrescenta um
+  item no FIM de `evals` com `arrayUnion` (sem ler; regra `evalLinkOk`, não
+  pode alterar os anteriores). O dono lê as respostas do link (regra com
+  `get()` do paciente). Mesmo assim o cadastro guarda só identificação
+  simples: nome, idade, sexo e condição (telefone fica em `contacts`).
 
 ### Contato do paciente (feito em 17/12/2026, branch `claude/telefone-paciente`)
 

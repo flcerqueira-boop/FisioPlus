@@ -37,12 +37,17 @@ window.MQNuvem = {
     const snap = await getDoc(doc(db, "patients", pid));
     return snap.exists() ? { id: snap.id, ...snap.data(), evals: snap.data().evals || [] } : null;
   },
-  // Avaliações completas feitas pelo profissional (recuperam os escores
-  // que o MQ antigo gravou como "[object Object]").
+  // Avaliações completas (no consultório e pelo link): recuperam os
+  // escores que o MQ antigo gravou como "[object Object]".
   async avaliacoes(pid) {
     const { uid } = await usuarioPronto;
-    const snap = await getDocs(query(collection(db, "evaluations"), where("profId", "==", uid), where("patientId", "==", pid)));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const col = collection(db, "evaluations");
+    const [minhas, link] = await Promise.all([
+      getDocs(query(col, where("profId", "==", uid), where("patientId", "==", pid))),
+      // respondidas pelo paciente (precisa da regra de 18/12/2026; antes dela, ignora)
+      getDocs(query(col, where("via", "==", "link"), where("patientId", "==", pid))).catch(() => ({ docs: [] }))
+    ]);
+    return [...minhas.docs, ...link.docs].map((d) => ({ id: d.id, ...d.data() }));
   },
   // Telefone/e-mail do cadastro (para enviar o link).
   async contato(pid) {

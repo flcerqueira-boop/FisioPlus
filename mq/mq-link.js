@@ -2,11 +2,11 @@
 //  Fisio+ — MQ: envio das respostas pelo PACIENTE (link, sem login)
 //  Só o Firebase App + Firestore (leve, sem a parte de login).
 //  Regras: evaluations com via "link" e sem profId; em patients/{id} só
-//  pode ACRESCENTAR um item em "evals".
+//  pode ACRESCENTAR um item no fim de "evals" — e não pode LER a ficha.
 // ════════════════════════════════════════════════════════════════════════
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, doc, getDoc, updateDoc
+  getFirestore, collection, addDoc, doc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const app = initializeApp({
@@ -28,11 +28,9 @@ window.MQLink = {
       via: "link", date, createdAt: agora
     });
     if (!pid) return;
-    const ref = doc(db, "patients", pid);
-    const snap = await getDoc(ref);
-    if (!snap.exists()) return;
+    // Acrescenta ao histórico SEM ler a ficha (o paciente não tem acesso a ela).
     const item = { date, q: qid, score: scoreStr, v: MQ.principal(qid, result), at: agora, ver: MQ.versao(qid) };
-    await updateDoc(ref, { evals: [item, ...(snap.data().evals || [])] });
+    await updateDoc(doc(db, "patients", pid), { evals: arrayUnion(item) });
   }
 };
 window.dispatchEvent(new CustomEvent("mq-link"));
